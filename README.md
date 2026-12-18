@@ -61,7 +61,7 @@ To run it yourself, serve the folder over HTTP (it loads its data with `fetch`):
 
 **Invasives sit at the edges and along the stream.**
 - The walk mapped 20,550 ft² of infestation in 23 patches across four treatment areas, 1,644 ft² of it high or severe. Almost all of the high and severe ground (1,400 ft²) is the tangle between the field and the gate.
-- The four areas are the field edge, the gate thicket, the east line (next to a neighbouring lot the notes call severely infested) and the stream corridor: open edges and a seed source next door, with the stream carrying the rest.
+- The four areas are the field edge, the gate thicket, the east line (next to a neighboring lot the notes call severely infested) and the stream corridor: open edges and a seed source next door, with the stream carrying the rest.
 - The modeled invasive understory puts 0.88 ha in its high class, 0.58 ha of it without a mapped patch. About three-quarters of that unmapped ground is in the southeast quarter, around the field, the gate, the east line and the stream: the first places to walk next.
 
 ## The treatment plan (draft, 18 December 2026)
@@ -69,13 +69,13 @@ To run it yourself, serve the folder over HTTP (it loads its data with `fetch`):
 | Area | Where | Size | Mapped infestation | Program species | Notes |
 |---|---|---|---|---|---|
 | CF-1 North of the field | North of the small field, from the blue trail east to the property line | 14,054 ft² (0.32 ac) | 7,375 ft² | Burning bush (patchy), Japanese barberry (scattered) | Within 100 ft of the river and the mapped forested wetland: water rule |
-| CF-2 East line, gate to southeast corner | A 10 m strip inside the east line, gate to the southeast corner | 6,828 ft² (0.16 ac) | 5,057 ft² | Burning bush (patchy) | Water rule applied to be safe (standing water, hydric soils). Continues onto the neighbouring lot: not in this job |
+| CF-2 East line, gate to southeast corner | A 10 m strip inside the east line, gate to the southeast corner | 6,828 ft² (0.16 ac) | 5,057 ft² | Burning bush (patchy) | Water rule applied to be safe (standing water, hydric soils). Continues onto the neighboring lot: not in this job |
 | CF-3 Gate thicket | Between the field and the gate | 5,132 ft² (0.12 ac) | 3,819 ft², 1,400 high or severe | Burning bush (dense), Oriental bittersweet (patchy), Japanese barberry (scattered) | Hydric soils under most of it: keep ruts and drag paths out. Multiflora rose cut back only to reach targets |
 | CF-4 Stream corridor | 10 m each side of the stream, south line to where spicebush takes over | 26,491 ft² (0.61 ac) | 4,299 ft², 244 high or severe | Burning bush (patchy), Japanese barberry (patchy) | Water rule. Stop where spicebush takes over; leave the spicebush and mountain laurel |
 
 The job: 52,505 ft² (1.21 acres), cut-stump from late summer to early spring. Burning bush and barberry: cut-stump the large plants with a dauber, pull seedlings and small plants by hand or with a weed wrench. Bittersweet: cut the vines low, treat the stumps, leave the cut vines hanging. Near water (CF-1, CF-2, CF-4): RIDEM Freshwater Wetlands rules apply; only herbicide labeled for use near water. Cut-stump assumes the Westerly Land Trust allows herbicide; if it chooses hand removal only, every method is mechanical. Crews work around the stone walls and move no stones.
 
-Not in this job: the neighbouring lot east of the line (it needs that owner's written OK); autumn olive, mugwort and multiflora rose beyond cutting for access, which are outside the program's seven species; the narrow strip between the two lots, which neither lot covers on the assessor map (confirm ownership first); and the native spicebush, mountain laurel and forested wetland downstream of CF-4.
+Not in this job: the neighboring lot east of the line (it needs that owner's written OK); autumn olive, mugwort and multiflora rose beyond cutting for access, which are outside the program's seven species; the narrow strip between the two lots, which neither lot covers on the assessor map (confirm ownership first); and the native spicebush, mountain laurel and forested wetland downstream of CF-4.
 
 ## How it was made
 
