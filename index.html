@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cottrell Family Preserve in 3D · AGIKS treatment map</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="Interactive 3D lidar model of a forested river-bottom preserve in Westerly, Rhode Island, with an invasive plant treatment map laid over it: treatment areas, severity patches and a plan card for each area. Colour the points by a modeled invasive understory, the shrub layer, sunlight under the canopy, aerial photos, land cover or tree measurements; trees stand as 3D crowns that can be switched off to see the understory. Click any tree or spot for its values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sea2:#123456;--sky:#8fd3ff;--pink:#ff5c8a;--paper:light-dark(#ffffff,#0f1b26);--ink:light-dark(#13212b,#e7eef3);--muted:light-dark(#566673,#9db0bd);--line:light-dark(#dbe3e8,#24384a);--view:light-dark(#e6eef3,#0b1620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button,select,input{font:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sea);color:#fff;padding:12px max(16px,2vw);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+header h1{font-weight:300;font-size:clamp(22px,2.6vw,34px);line-height:1.05;margin:0;flex:1 1 320px}
+header h1 .brand{display:block;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sky);margin-bottom:6px}
+header h1 .brand b{color:#fff;font-weight:700;letter-spacing:.16em}
+header h1 .brand span{white-space:nowrap}
+header h1 small{display:block;font-size:14px;font-weight:400;color:var(--sky);margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;border:1px solid #3a5f80;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:var(--sea);font-weight:600}
+header select{min-height:44px;border-radius:8px;border:1px solid #3a5f80;background:var(--sea2);color:#fff;padding:0 10px;font-size:16px;max-width:260px}
+header label,header .lbl{font-size:14px;color:var(--sky)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.pair{display:flex;gap:8px;align-items:center}
+.pair[hidden]{display:none}
+.seg button.lock{opacity:.8}
+.seg button.lock:hover{opacity:1}
+.lab.lock{background:color-mix(in srgb,#59616c 90%,transparent);border:1px dashed #d4d8de;font-weight:600;transform:translate(-50%,-50%)}
+#lockbox[hidden]{display:none}
+#lockbox{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,24,38,.45);padding:16px}
+#lockbox .lk{background:var(--paper);color:var(--ink);max-width:460px;border-radius:12px;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#lockbox h2{margin:0 0 8px;font-size:18px}
+#lockbox p{margin:0 0 10px}
+#lockbox button{min-height:44px;border-radius:8px;border:0;background:var(--sea);color:#fff;padding:0 16px;cursor:pointer}
+@media (max-width:600px){.pair{flex:1 1 100%}.pair select{flex:1;max-width:none}.pair label{min-width:64px}}
+</style>
+<header>
+  <h1><span class="brand">PPLT-AGIKS · <b>PSI</b> · <span>AGIKS treatment map</span></span>Cottrell Family Preserve in 3D<small>Westerly Land Trust · Christian Hill Rd, Westerly, RI · the invasive treatment map from the 17 December 2026 site visit, the modeled invasive understory, sunlight under the canopy and the shrub layer, from 2022 leaf-off lidar, with 3D crowns fitted to the summer canopy</small></h1>
+  <div class="ctl">
+    <span class="pair"><label for="prop">Property</label>
+    <select id="prop"></select></span>
+    <span class="pair"><label for="mode">Colour by</label>
+    <select id="mode">
+      <option value="lc">Land cover</option>
+      <option value="photo">Aerial photo, leaf-off (Mar 2026)</option>
+      <option value="naip">Aerial photo, summer (Jul 2023)</option>
+      <option value="relief">Ground relief (hillshade)</option>
+      <option value="hag">Height above ground</option>
+      <option value="leaf">Leaf type</option>
+      <option value="cond">Tree condition</option>
+      <option value="gr">Height growth 2011–2022</option>
+    </select></span>
+    <span class="pair"><span class="lbl" id="cv-l">Canopy</span>
+    <div class="seg" role="group" aria-labelledby="cv-l"><button id="cv-crowns" aria-pressed="true">3D crowns</button><button id="cv-points" aria-pressed="false">Points</button><button id="cv-off" aria-pressed="false">Off</button></div></span>
+    <span class="pair" id="tr-pair" hidden><label><input id="tr" type="checkbox" checked> Treatment map</label></span>
+  </div>
+</header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#view{position:relative;background:var(--view);min-height:0;overflow:hidden}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-120%);background:var(--pink);color:#fff;font-size:13px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.lab.iso{background:var(--sea);border:1px solid var(--sky);transform:translate(10px,-50%);font-weight:400}
+.lab.trt{background:#fffaf0;color:#3d2a12;border:2px solid #d9622b;font-weight:600;transform:translate(-50%,-50%)}
+.lab.par{background:color-mix(in srgb,var(--sea) 86%,transparent);border:1px solid var(--sky);font-weight:400;transform:translate(-50%,-50%)}
+#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--sea);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px}
+#loading[hidden]{display:none}
+#tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:color-mix(in srgb,var(--paper) 88%,transparent);padding:6px 10px;border-radius:10px;font-size:14px;width:max-content;max-width:calc(100% - 24px)}
+#tools label{display:flex;gap:6px;align-items:center;min-height:36px}
+#tools input[type=range]{width:100px}
+#tools select{min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+#tools button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 10px;cursor:pointer}
+#dstat{font-size:13px;color:var(--muted)}
+#hint{position:absolute;right:12px;top:10px;font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--paper) 80%,transparent);padding:4px 8px;border-radius:8px;max-width:calc(100% - 24px)}
+aside{overflow-y:auto;border-left:1px solid var(--line);padding:16px;display:grid;gap:18px;align-content:start}
+aside h2{font-size:17px;font-weight:600;margin:0 0 6px}
+aside h3{font-size:15px;font-weight:600;margin:10px 0 4px}
+.big{font-size:30px;font-weight:300;line-height:1.1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right}
+.bar{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.bar i{width:12px;height:12px;border-radius:3px}
+.bar .t{position:relative;height:18px;display:flex;align-items:center}
+.bar .t b{position:absolute;left:0;top:0;bottom:0;background:var(--line);border-radius:3px;z-index:0}
+.bar .t span{position:relative;z-index:1;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{max-height:290px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.list button{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 10px;min-height:44px;cursor:pointer;font-size:14px}
+.list button:hover{background:color-mix(in srgb,var(--sky) 18%,transparent)}
+.list b{color:var(--pink)}
+.list small{display:block;color:var(--muted);font-size:12px}
+#card[hidden],#pcard[hidden]{display:none}
+#card{border:2px solid var(--pink);border-radius:10px;padding:12px}
+#pcard{border:2px solid var(--sky);border-radius:10px;padding:12px}
+#card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#card button{min-height:44px;border-radius:8px;border:0;background:var(--sea);color:#fff;padding:0 14px;cursor:pointer}
+#card button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.leg span{display:flex;gap:6px;align-items:center}.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ramp{height:12px;border-radius:3px;margin:4px 0}
+.note{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.tc{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px}
+.tch{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.tc .note{margin:4px 0}
+.sp{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;margin:2px 0 6px}.sp b{color:#d9622b;letter-spacing:-.1em}.sp i{font-size:12px;color:var(--muted)}.sp .np{color:var(--muted)}
+.tc button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 10px;cursor:pointer;margin-top:6px}
+.nj{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+@media (max-width:900px){body{overflow:auto;grid-template-rows:auto auto}main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line)}#hint{display:none}}
+</style>
+<main>
+  <div id="view">
+    <canvas id="c" aria-label="3D point cloud of the Cottrell Family Preserve with the treatment map"></canvas>
+    <div id="labels"></div>
+    <div id="loading">Loading the point cloud…</div>
+    <div id="hint">Drag to orbit · right-drag to pan · scroll to zoom (every return loads up close) · click a tree</div>
+    <div id="tools">
+      <label for="ps">Point size <input id="ps" type="range" min="0.15" max="1.6" step="0.05" value="0.55"></label>
+      <label for="ve">Vertical × <select id="ve"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label for="hc">Show <select id="hc">
+        <option value="255">all heights</option><option value="50">below 10 m</option><option value="25">below 5 m</option>
+        <option value="10">below 2 m</option><option value="5">below 1 m</option><option value="2">ground only</option></select></label>
+      <label><input id="dt" type="checkbox" checked> Full detail on zoom</label>
+      <label><input id="edl" type="checkbox" checked> Edge shading</label>
+      <label><input id="pl" type="checkbox" checked> Parcel lines</label>
+      <label><input id="hl" type="checkbox"> Tallest 25</label>
+      <button id="reset" type="button">Reset view</button>
+      <span id="dstat" aria-live="polite"></span>
+    </div>
+  </div>
+  <aside>
+    <section id="card" hidden aria-live="polite">
+      <h2 id="c-title">Tree</h2>
+      <div class="big" id="c-h"></div>
+      <dl class="kv" id="c-kv"></dl>
+      <div class="row"><button id="iso" type="button">Isolate this tree</button><button id="back" class="alt" type="button" hidden>Back to the scene</button><button id="copy" class="alt" type="button">Copy location</button></div>
+      <p class="note" id="c-note"></p>
+    </section>
+    <section id="pcard" hidden aria-live="polite">
+      <h2 id="p-title">Property</h2>
+      <p class="note" id="p-sub"></p>
+      <dl class="kv" id="p-kv"></dl>
+      <h3>Invasives</h3>
+      <div id="p-inv"></div>
+      <h3>Sunlight under the canopy</h3>
+      <div id="p-light"></div>
+      <details><summary>Land cover, 2022</summary><div id="p-lc"></div></details>
+    </section>
+    <section>
+      <h2 id="s-title">Scene</h2>
+      <dl class="kv" id="s-kv"></dl>
+    </section>
+    <section id="sec-inv">
+      <h2>Invasives</h2>
+      <div id="inv"></div>
+    </section>
+    <section id="sec-plan">
+      <h2>Treatment plan</h2>
+      <div id="plan"></div>
+    </section>
+    <section id="sec-light">
+      <h2>Sunlight under the canopy</h2>
+      <div id="light"></div>
+    </section>
+    <section>
+      <h2>Legend</h2>
+      <div id="legend"></div>
+    </section>
+    <details>
+      <summary id="t-title">Trees</summary>
+      <dl class="kv" id="t-kv" style="margin:6px 0 10px"></dl>
+      <div class="list" id="tall"></div>
+      <p class="note" id="t-note">Height is the treetop minus the ground under the crown's top. Rank is among all trees ≥ 5 m whose tops stand on the preserve's two lots. Above sea level is the treetop's NAVD88 elevation.</p>
+    </details>
+    <details>
+      <summary>Land cover on the parcels, 2022</summary>
+      <div id="lcbars"></div>
+    </details>
+    <details>
+      <summary>Sources and limits</summary>
+      <p class="note">Lidar: USGS 3DEP Rhode Island statewide QL1, 29 Mar 2022 (leaf-off), for the model; USGS Northeast (ARRA-LFTNE) lidar, spring 2011 (leaf-off), for change. No leaf-on lidar covers the preserve. Photos: RIGIS orthophotography, March 2026 (leaf-off, 3 in), November 2025, December 2024, April 2025, July 2019 and April 2011 (colour-infrared); USDA NAIP, 11 July 2023. Lot lines: Town of Westerly tax parcels, plat/lots 8-8 and 8-6; they are assessor lines, not a survey. Hydrology for the water rule: RIDEM 1:5,000 streams, RIDEM freshwater wetlands, NWI (2014) and NRCS hydric soils (2025).</p>
+      <p class="note" id="how-mapped">How the treatment map was made: Westerly Land Trust's field notes and 28 phone photos from the 17 December 2026 walk (AGIKS-ingest test). Photos with a location fix within 17 m were placed where taken; three weaker fixes were placed by their time between good fixes, and two that could not be placed were left out. No GPS tracks or patch cards were taken, so every edge is approximate (from photos and the notes): each photo covers the ground it faces, out to 15–21 m, and each area runs to the limits the notes give (the blue trail, the field, the gate, the property line, the stream, the spicebush). Severity inside each area weighs photo density (60%), the lidar shrub layer at eye height (25%) and the number of program species (15%). Photo positions are not shown.</p>
+      <p class="note">Trees are crowns ≥ 5 m found automatically in leaf-off lidar, so touching crowns can merge or one crown can split, and understory trees under taller canopy are not counted. Leaf type comes from how much of the leaf-off lidar the crown stops and from leaf-off greenness (March 2026 photo, April 2011 colour-infrared), condition from summer NAIP greenness against crowns of the same type and height, growth from the 2011→2022 treetop change. None of it is field-checked; species are not identified.</p>
+      <p class="note">From a distance the model shows a thinned copy of the cloud. Zoom in and every 2022 return on the lots loads in 64 m tiles; "Show" hides returns above a height so ground features under the canopy come through, and edge shading darkens depth breaks so banks and the shape of the ground stand out. Points are clipped to the two lots, plus the whole crowns of trees rooted on them.</p>
+      <p class="note">Sunlight under the canopy is the share of open-sky light that reaches 2 m above the ground (the top of the shrub layer), on 1 m cells. The lidar returns become 1 m voxels whose light interception comes from MacArthur–Horn gap fractions, smoothed over about 3 m. Rays are traced through them toward the sun every half hour on three days each season, and from 84 directions of an overcast sky, then combined as 55% direct and 45% diffuse light, an assumed mix of clear and cloudy days. Spring (early April to early May, before the native canopy leafs out) uses the bare March 2022 canopy. Summer (June–August) is modeled: with no leaf-on lidar, leaves are added to the leaf-off crowns, a leaf area index of 4.5 spread from each deciduous crown's base to its top (half that in mixed crowns, 2 in growth 2–5 m tall). Rays leaving the model's edge are treated as open sky. Neither season is calibrated against light meters, summer least of all, so read the percentages as estimates and the pattern as the result.</p>
+      <p class="note">Shrub layer: the share of the 2022 leaf-off returns below 2 m that sit 0.5–2 m above the ground, on 1 m cells smoothed over about 4 m. It measures how dense the shrub layer is, whatever the species.</p>
+      <p class="note">Modeled invasive understory: gradient-boosted trees on 34 inputs at 2 m (the photos above, the 2022 lidar canopy and shrub layer, and the modeled light), trained on the treatment map's mapped patches against the rest of the preserve, and tested on 50 m blocks held out of training. The classes split the preserve's scores into its top 10%, next 20% and other 70%. The patches come from one walk and follow its route, so the model partly learns what walked ground looks like.</p>
+      <p class="note">3D crowns: the crowns found in the 2022 lidar fill the canopy ≥ 2 m. Each tree is traced in 12 directions around its treetop, in 3–8 slices from the crown base up, following the canopy height in each slice. In the photo and sunlight modes they carry the photo itself. Neighbouring crowns overlap a little at their edges, and trunks are schematic because stem diameter was not measured. Canopy "Off" leaves the trunks as markers; click one for its tree.</p>
+      <p class="note">Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust, for the Westerly Land Trust, December 2026, from the 17 December 2026 site visit. Draft for review by PPLT before it goes to the landowner or a contractor. © 2026 Pocasset Pokanoket Land Trust. All rights reserved.</p>
+    </details>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const LC = {1:["Water","#3f7fbf"],2:["Bare ground / trail","#e6d49e"],3:["Rock / structure","#8c8c8c"],4:["Wet meadow / marsh","#66b2a3"],5:["Grass / herbaceous","#d4e07a"],6:["Shrub / vine thicket","#94a83d"],7:["Deciduous tree","#3d8b3d"],8:["Evergreen tree","#1b5e4a"],9:["Dead / dying tree","#c0622d"],10:["Ground under woody cover","#7a6a55"]};
+const LEAF = {1:["Deciduous","#3d8b3d"],2:["Evergreen","#1b5e4a"],3:["Mixed / uncertain","#a3b86b"],4:["Unknown (few returns)","#9e9e9e"]};
+const COND = {1:["Healthy","#3d8b3d"],2:["Stressed / declining","#e0a526"],3:["Dead / dying","#c0622d"],4:["Not assessed (crown < 10 m²)","#9e9e9e"]};
+const STAT = {1:"Present in 2011",2:"Shorter canopy in 2011",3:"New since 2011",4:"2011 data too sparse"};
+const NAMES = {cottrell:"Cottrell Family Preserve"}, SCN = ["cottrell"];
+const IMG_FOR = {photo:"photo2026", naip:"naip2023", relief:"relief"};
+const BASE_MODES = [...document.querySelectorAll("#mode option")].map(o => [o.value, o.textContent]);
+const FT = 3.28084, TOPN = 25; let ALLN = 0;
+const LOAD_D = 120, SHOW_D = 170, MAX_TILES = 30, MAX_INFLIGHT = 3;
+const VIR = [[68,1,84],[72,35,116],[64,67,135],[52,94,141],[41,120,142],[32,144,140],[34,167,132],[68,190,112],[121,209,81],[189,222,38],[253,231,37]];
+const hex = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const vir = t => { t = Math.max(0,Math.min(1,t))*10; const i = Math.min(9,Math.floor(t)), f = t-i, a = VIR[i], b = VIR[i+1]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f]; };
+const NEG = [140,81,10], MID = [238,238,238], POS = [1,102,94], OTHER = [196,201,204];
+// sunlight ramp, deep shade (indigo) to full sun (pale yellow); both light layers are stored so that grey value v maps to ramp position (v-1)/254
+// shrub layer ramp, bare ground (sand grey) to dense (deep green)
+const SHRR = [[217,212,199],[196,210,140],[148,183,84],[86,140,58],[36,92,44],[16,58,30]];
+const ramp = (R, t) => { t = Math.max(0,Math.min(1,t))*(R.length-1); const i = Math.min(R.length-2, Math.floor(t)), f = t-i, a = R[i], b = R[i+1]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f]; };
+const SUNR = [[26,16,72],[74,20,120],[130,34,120],[181,54,100],[225,90,64],[246,140,30],[250,200,50],[252,238,140]];
+const sunc = t => { t = Math.max(0,Math.min(1,t))*(SUNR.length-1); const i = Math.min(SUNR.length-2, Math.floor(t)), f = t-i, a = SUNR[i], b = SUNR[i+1]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f]; };
+const decL = (enc, v) => !enc || !v ? null : enc.kind === "log" ? enc.lo*Math.pow(enc.hi/enc.lo, (v-1)/254) : enc.lo + (enc.hi-enc.lo)*(v-1)/254;
+const fmtP = p => p == null ? "—" : `${fmt(p, p < 10 ? 1 : 0)}%`;
+const UNDER = new Set(["und","nai","sun","spr","shr"]), TEXM = new Set(["naip","photo","und","nai","sun","spr","shr"]);
+// treatment map overlay: patch severity 1-4, area outline colours, the Phragmites stand
+const TSEV = ["#9aa0a6", "#f6d55c", "#f0a35a", "#d9622b", "#a8321a"], TAREA = ["#1f78b4", "#7b4fbf", "#33a02c", "#b15928", "#e7298a", "#666666"], TREED = "#8e44ad";
+const sevCol = s => TSEV[Math.max(0, Math.min(4, Math.round(s || 0)))], areaCol = (a, k) => a.color || TAREA[k % TAREA.length];
+const MODE_GROUPS = [["Invasives & light", ["und","nai","shr","sun","spr"]], ["Aerial photos", ["naip","photo","relief"]], ["Trees & land cover", ["lc","hag","leaf","cond","gr"]]];
+const divc = v => { if (v == null || Number.isNaN(v)) return [170,170,170]; const t = v < 0 ? Math.min(1,-v/2) : Math.min(1,v/4), e = v < 0 ? NEG : POS; return MID.map((m,i) => m+(e[i]-m)*t); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d=1) => v == null || Number.isNaN(v) ? "—" : Number(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const $ = s => document.querySelector(s);
+const view = $("#view"), canvas = $("#c"), labelsEl = $("#labels"), loadEl = $("#loading"), dstat = $("#dstat");
+const qs = new URLSearchParams(location.search);
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 9000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.09; controls.maxPolarAngle = Math.PI*0.49; controls.screenSpacePanning = true;
+const world = new THREE.Group(); scene.add(world);
+const seaMat = new THREE.MeshBasicMaterial({color:0x3f7fbf, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide});
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(1,1), seaMat); sea.rotation.x = -Math.PI/2; world.add(sea);
+const state = {sc:"cottrell", mode:"shr", ve:1, size:0.55, hl:false, sel:null, iso:null, detail:true, edl:true, cut:255, prop:null, canopy:"crowns", canopyAuto:true, treat:true};
+const cache = {};
+const detSize = () => Math.max(0.08, state.size*0.65*(state.cut <= 10 ? 1.4 : 1));
+const baseMat = new THREE.PointsMaterial({size:state.size, vertexColors:true, sizeAttenuation:true});
+const detMat = new THREE.PointsMaterial({size:detSize(), vertexColors:true, sizeAttenuation:true});
+const minPxU = {value:2*renderer.getPixelRatio()}, minPxB = {value:1.6*renderer.getPixelRatio()};
+detMat.onBeforeCompile = sh => { sh.uniforms.minPx = minPxU; sh.vertexShader = "uniform float minPx;\n" + sh.vertexShader.replace("#include <logdepthbuf_vertex>", "gl_PointSize = max(gl_PointSize, minPx);\n#include <logdepthbuf_vertex>"); };
+baseMat.onBeforeCompile = sh => { sh.uniforms.minPx = minPxB; sh.vertexShader = "uniform float minPx;\n" + sh.vertexShader.replace("#include <logdepthbuf_vertex>", "gl_PointSize = max(gl_PointSize, minPx);\n#include <logdepthbuf_vertex>"); };
+const lineMat = new THREE.LineBasicMaterial({color:0xff5c8a, transparent:true, opacity:0.95});
+const lineSelMat = new THREE.LineBasicMaterial({color:0xffe14d});
+const lockMat = new THREE.LineDashedMaterial({color:0x8d939c, dashSize:5, gapSize:4});
+const crownMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+const crownTexMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide, color:0xcfcfcf});   // photo draped from above, tinted by vertex colour for selection
+const trunkMat = new THREE.MeshLambertMaterial({vertexColors:true});
+crownTexMat.onBeforeCompile = sh => {
+  sh.vertexShader = "attribute float tw;\nvarying float vTw;\n" + sh.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\n  vTw = tw;");
+  sh.fragmentShader = "varying float vTw;\n" + sh.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb = vTw > 0.001 ? mix(diffuseColor.rgb, vColor, vTw) : diffuseColor.rgb * vColor;");
+};
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4d5a46, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-0.6, 1, 0.8); scene.add(sun);
+
+function resolveColor(v){ const p = document.createElement("i"); p.style.color = `var(${v})`; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; }
+function setBg(){ scene.background = new THREE.Color(resolveColor("--view")); }
+setBg();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", setBg);
+new MutationObserver(setBg).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
+// ---- eye-dome lighting: darkens pixels that sit behind a nearer neighbour, so depth breaks read as edges
+let edlOK = true;
+try { edlOK = renderer.capabilities.isWebGL2 || !!renderer.extensions.get("WEBGL_depth_texture"); } catch (e) { edlOK = false; }
+if (!edlOK) { state.edl = false; $("#edl").checked = false; $("#edl").disabled = true; }
+const edlMat = new THREE.ShaderMaterial({
+  uniforms:{tColor:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uNear:{value:camera.near}, uFar:{value:camera.far}, uStrength:{value:0.25}, uRadius:{value:1.5}},
+  vertexShader:"varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader:[
+    "uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uNear; uniform float uFar; uniform float uStrength; uniform float uRadius;",
+    "varying vec2 vUv;",
+    "float ldep(float d){ float z = d*2.0-1.0; return log2((2.0*uNear*uFar)/(uFar+uNear-z*(uFar-uNear))); }",
+    "void main(){",
+    "  vec4 c = texture2D(tColor, vUv); float d = texture2D(tDepth, vUv).x;",
+    "  if (d >= 1.0) { gl_FragColor = c; return; }",
+    "  float l = ldep(d); vec2 px = uRadius/uRes; float s = 0.0;",
+    "  for (int i = 0; i < 8; i++) { float a = float(i)*0.7853982; float dn = texture2D(tDepth, vUv + vec2(cos(a), sin(a))*px).x; if (dn < 1.0) s += max(0.0, l - ldep(dn)); }",
+    "  gl_FragColor = vec4(c.rgb*exp(-s/8.0*300.0*uStrength), c.a);",
+    "}"].join("\n"),
+  depthTest:false, depthWrite:false});
+const edlTune = d => { edlMat.uniforms.uStrength.value = d && d.crown && state.canopy === "crowns" ? 0.1 : 0.25; };   // softer outlines around solid crowns
+const edlScene = new THREE.Scene(), edlCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+edlScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edlMat));
+let edlRT = null; const dbs = new THREE.Vector2();
+function edlTarget(){
+  renderer.getDrawingBufferSize(dbs); const w = Math.max(1, Math.floor(dbs.x)), h = Math.max(1, Math.floor(dbs.y));
+  if (edlRT && edlRT.width === w && edlRT.height === h) return edlRT;
+  if (edlRT) { edlRT.depthTexture.dispose(); edlRT.dispose(); }
+  const dt = new THREE.DepthTexture(w, h); dt.type = renderer.capabilities.isWebGL2 ? THREE.FloatType : THREE.UnsignedIntType;
+  edlRT = new THREE.WebGLRenderTarget(w, h, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, depthBuffer:true, depthTexture:dt});
+  edlMat.uniforms.tColor.value = edlRT.texture; edlMat.uniforms.tDepth.value = dt; edlMat.uniforms.uRes.value.set(w, h);
+  return edlRT;
+}
+
+async function getBuf(url, label, expect){
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  if (!label || !r.body || !r.body.getReader) return await r.arrayBuffer();
+  const total = +r.headers.get("Content-Length") || expect || 0;
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length;
+    loadEl.textContent = `${label}: ${(got/1e6).toFixed(1)}${total ? " of " + (total/1e6).toFixed(1) : ""} MB`; }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+}
+async function getPng(url, label, nbytes, adler){
+  const raw = await getBuf(url, label, 0);
+  if (label) loadEl.textContent = `${label}: unpacking…`;
+  const bmp = await createImageBitmap(new Blob([raw], {type:"image/png"}), {premultiplyAlpha:"none", colorSpaceConversion:"none"});
+  const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+  const ctx = cv.getContext("2d", {willReadFrequently:true}); ctx.drawImage(bmp, 0, 0);
+  const px = ctx.getImageData(0, 0, bmp.width, bmp.height).data, out = new Uint8Array(nbytes);
+  for (let i = 0, o = 0; o < nbytes; i += 4) { out[o++] = px[i]; if (o < nbytes) out[o++] = px[i+1]; if (o < nbytes) out[o++] = px[i+2]; }
+  if (adler != null) { let a = 1, b = 0; for (let k = 0; k < nbytes; k++) { a += out[k]; if (a >= 65521) a -= 65521; b += a; if (b >= 65521) b -= 65521; }
+    if ((((b << 16) | a) >>> 0) !== adler) console.error("Data check failed for " + url); }
+  return out.buffer;
+}
+async function imgData(url){
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  const bmp = await createImageBitmap(await r.blob(), {colorSpaceConversion:"none"});
+  const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+  const ctx = cv.getContext("2d", {willReadFrequently:true}); ctx.drawImage(bmp, 0, 0);
+  return ctx.getImageData(0, 0, bmp.width, bmp.height);
+}
+// ---- images draped on the points (leaf-off photo, summer photo, ground relief), loaded the first time a mode needs one
+function loadImg(d, key){
+  if (!d.imgP[key]) d.imgP[key] = (async () => {
+    const m = d.meta.images[key], a = await imgData(m.file);
+    const N = {w:a.width, h:a.height, ppm:m.ppm, ox:m.ox, oy:m.oy, gray:key === "relief" || !!m.gray};
+    if (N.gray) { const g = new Uint8Array(a.width*a.height); for (let i = 0; i < g.length; i++) g[i] = a.data[4*i]; N.g = g; } else N.data = a.data;
+    d.img[key] = N; return N;
+  })();
+  return d.imgP[key];
+}
+// the same photo as a texture for the 3D crowns (planar, straight down), at most 2048 px wide
+function texOf(d, key){
+  if (!d.tex) d.tex = {};
+  if (d.tex[key]) return d.tex[key];
+  const N = d.img[key]; if (!N || !N.data) return null;
+  const src = document.createElement("canvas"); src.width = N.w; src.height = N.h; src.getContext("2d").putImageData(new ImageData(N.data, N.w, N.h), 0, 0);
+  let cv = src; const mx = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
+  if (N.w > 2048 || N.h > mx) { const k = Math.min(2048/N.w, mx/N.h); cv = document.createElement("canvas"); cv.width = Math.round(N.w*k); cv.height = Math.round(N.h*k); cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height); }
+  const t = new THREE.CanvasTexture(cv); t.flipY = false; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  d.tex[key] = t; return t;
+}
+function sample(d, A, key){
+  const N = d.img[key]; if (!N || A.smp[key]) return;
+  const n = A.n, xq = A.xq, yq = A.yq, s = d.q*N.ppm, w = N.w, h = N.h;
+  if (N.gray) { const out = new Uint8Array(n), g = N.g;
+    for (let i = 0; i < n; i++) { let c = Math.floor(xq[i]*s + N.ox), r = Math.floor(N.oy - yq[i]*s); c = c < 0 ? 0 : c >= w ? w-1 : c; r = r < 0 ? 0 : r >= h ? h-1 : r; out[i] = g[r*w + c]; }
+    A.smp[key] = out; }
+  else { const out = new Uint8Array(3*n), px = N.data;
+    for (let i = 0; i < n; i++) { let c = Math.floor(xq[i]*s + N.ox), r = Math.floor(N.oy - yq[i]*s); c = c < 0 ? 0 : c >= w ? w-1 : c; r = r < 0 ? 0 : r >= h ? h-1 : r; const k = 4*(r*w + c); out[3*i] = px[k]; out[3*i+1] = px[k+1]; out[3*i+2] = px[k+2]; }
+    A.smp[key] = out; }
+}
+
+// ---- 3D crowns: per tree, n slices × 12 directions of radii around the treetop (fitted to the 2022 canopy that the 2023 summer photo shows),
+// rebuilt here into one mesh: crown faces first (material 0, photo-draped or coloured), then schematic trunks (material 1), so canopy "Off" can draw trunks alone
+async function loadCrowns(d){
+  const M = d.meta.crowns; if (!M) return;
+  const buf = new Uint8Array(await getPng(M.file, null, M.bytes, M.adler)), T = d.T, nT = T.id.length, NS = M.sectors, U = M.unit;
+  const ns = buf.subarray(0, nT), zb = new Uint16Array(buf.buffer.slice(nT, 3*nT)), cs = buf.slice(3*nT, 6*nT), cw = buf.slice(6*nT, 9*nT), rad = buf.subarray(9*nT);
+  let nv = 0, ntC = 0; for (let i = 0; i < nT; i++) { const n = ns[i]; nv += 2 + NS*n + 18; ntC += 2*NS*n; }
+  const ntT = 24*nT, nt = ntC + ntT;
+  const pos = new Float32Array(3*nv), uv = new Float32Array(2*nv), col = new Uint8Array(3*nv), vt = new Int32Array(nv), vk = new Uint8Array(nv), vh = new Float32Array(nv), idx = new Uint32Array(3*nt), ft = new Int32Array(nt);
+  const IM = d.meta.images.naip2023 || {ppm:1, ox:0, oy:d.meta.d, w:d.meta.w, h:d.meta.d};   // photo2026 shares the same frame at twice the pixels
+  let v = 0, fc = 0, fk = ntC, fl = ntC + 12*nT, ro = 0; const cx = d.cx, cy = d.cy, TW = 2*Math.PI/NS;
+  const tri = (a, b, c, i) => { idx[3*fc] = a; idx[3*fc+1] = b; idx[3*fc+2] = c; ft[fc++] = i; };
+  const triT = (a, b, c, i) => { idx[3*fk] = a; idx[3*fk+1] = b; idx[3*fk+2] = c; ft[fk++] = i; };   // trunk above 5 m
+  const triL = (a, b, c, i) => { idx[3*fl] = a; idx[3*fl+1] = b; idx[3*fl+2] = c; ft[fl++] = i; };   // trunk below 5 m, all that canopy "Off" draws
+  const put = (x, y, z, i, k, g) => { pos[3*v] = x - cx; pos[3*v+1] = z; pos[3*v+2] = -(y - cy); uv[2*v] = (x*IM.ppm + IM.ox)/IM.w; uv[2*v+1] = (IM.oy - y*IM.ppm)/IM.h; vt[v] = i; vk[v] = k; vh[v] = z - g; return v++; };
+  for (let i = 0; i < nT; i++) {
+    const n = ns[i], tx = T.x[i], ty = T.y[i], top = T.top[i], g = T.gnd[i], z0 = zb[i]*0.01 - 5, dz = (top - z0)/n;
+    const vTop = put(tx, ty, top, i, 0, g), r0 = v;
+    for (let k = 0; k < n; k++) { const z = z0 + (k + 0.5)*dz;
+      for (let s = 0; s < NS; s++) { const a = -Math.PI + (s + 0.5)*TW, r = rad[ro + k*NS + s]*U; put(tx + r*Math.cos(a), ty + r*Math.sin(a), z, i, 0, g); } }
+    const vBot = put(tx, ty, z0 - 0.3, i, 0, g); ro += n*NS;
+    const R = (k, s) => r0 + k*NS + ((s + NS) % NS);
+    for (let s = 0; s < NS; s++) tri(vTop, R(n - 1, s), R(n - 1, s + 1), i);
+    for (let k = 0; k < n - 1; k++) for (let s = 0; s < NS; s++) { tri(R(k, s), R(k, s + 1), R(k + 1, s + 1), i); tri(R(k, s), R(k + 1, s + 1), R(k + 1, s), i); }
+    for (let s = 0; s < NS; s++) tri(vBot, R(0, s + 1), R(0, s), i);
+    const h = top - g, rt = Math.max(0.08, Math.min(0.5, 0.011*h + 0.015*(T.cd[i] || 4))), zt = z0 + 0.2*(top - z0), b0 = v;
+    const z5 = Math.min(zt, g + 5);
+    for (let s = 0; s < 6; s++) { const a = s*Math.PI/3, px = tx + rt*Math.cos(a), py = ty + rt*Math.sin(a); put(px, py, g - 0.2, i, 1, g); put(px, py, z5, i, 1, g); put(px, py, zt, i, 1, g); }
+    for (let s = 0; s < 6; s++) { const a0 = b0 + 3*s, a1 = b0 + 3*((s + 1) % 6); triL(a0, a1, a1 + 1, i); triL(a0, a1 + 1, a0 + 1, i); triT(a0 + 1, a1 + 1, a1 + 2, i); triT(a0 + 1, a1 + 2, a0 + 2, i); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
+  const tw = new Float32Array(nv); geo.setAttribute("tw", new THREE.BufferAttribute(tw, 1));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.addGroup(0, 3*ntC, 0); geo.addGroup(3*ntC, 3*ntT, 1);
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, [crownMat, trunkMat]); d.grp.add(mesh);
+  d.crown = {mesh, col, tw, vt, vk, vh, ft, cs, cw, nv, ntC, nIdxC:3*ntC, nIdxLow:3*(ntC + 12*nT)};
+}
+function crownImg(){ return state.mode === "photo" ? "photo2026" : TEXM.has(state.mode) ? "naip2023" : null; }
+function paintCrowns(d){
+  const C = d.crown; if (!C) return;
+  const m = state.mode, T = d.T, col = C.col, vt = C.vt, vk = C.vk, vh = C.vh, n = C.nv, sel = state.sel == null ? -1 : state.sel;
+  const ck = crownImg(), tex = ck && d.img[ck] ? texOf(d, ck) : null;
+  if (tex) { if (crownTexMat.map !== tex) { crownTexMat.map = tex; crownTexMat.needsUpdate = true; } C.mesh.material[0] = crownTexMat; } else C.mesh.material[0] = crownMat;
+  const hl = state.hl && !TEXM.has(m), tc = d.treeC, topF = d.topF;
+  if (state.treat && d.img.trt && !C.vtr) {   // patch under each crown vertex, sampled once
+    const N = d.img.trt, P = C.mesh.geometry.attributes.position.array, vtr = new Uint8Array(n);
+    for (let v = 0; v < n; v++) { if (vk[v]) continue; const x = P[3*v] + d.cx, y = -P[3*v+2] + d.cy; let c = Math.floor(x*N.ppm + N.ox), r = Math.floor(N.oy - y*N.ppm);
+      if (c >= 0 && r >= 0 && c < N.w && r < N.h) vtr[v] = N.data[4*(r*N.w + c) + 1]; }
+    C.vtr = vtr; }
+  const vtr = state.treat && d.trtP ? C.vtr : null, TP = d.trtP;
+  const dec = hex(LC[7][1]), evg = hex(LC[8][1]), dead = hex(LC[9][1]);
+  for (let v = 0; v < n; v++) {
+    const i = vt[v], id = T.id[i]; let r, g, b, c;
+    if (vk[v] === 1) { r = 96; g = 78; b = 60; }
+    else if (tex) { r = 255; g = 255; b = 255; }
+    else if (m === "photo") { r = C.cw[3*i]; g = C.cw[3*i+1]; b = C.cw[3*i+2]; }
+    else if (TEXM.has(m)) { r = C.cs[3*i]; g = C.cs[3*i+1]; b = C.cs[3*i+2]; }   // each crown's own summer colour until the photo has loaded
+    else if (m === "hag") { c = vir(vh[v]/30); r = c[0]; g = c[1]; b = c[2]; }
+    else if (m === "leaf" || m === "cond" || m === "gr") { r = tc[3*id]; g = tc[3*id+1]; b = tc[3*id+2]; }
+    else if (m === "lc") { c = T.cond[i] === 3 ? dead : T.leaf[i] === 2 ? evg : dec; r = c[0]; g = c[1]; b = c[2]; }
+    else { r = 176; g = 186; b = 168; }
+    if (id === sel) { r = 255; g = 225; b = 77; } else if (hl && topF[id] && vk[v] === 0) { r = r*0.35 + 165.75; g = g*0.35 + 59.8; b = b*0.35 + 89.7; }
+    else if (vtr && vtr[v] && TP[vtr[v]]) { const c = TP[vtr[v]]; if (tex) { r = c[0]; g = c[1]; b = c[2]; } else { r = r*0.25 + c[0]*0.75; g = g*0.25 + c[1]*0.75; b = b*0.25 + c[2]*0.75; } }
+    else if (vtr && vk[v] === 0) { r *= 0.82; g *= 0.82; b *= 0.82; }
+    C.tw[v] = tex && vtr && vtr[v] && TP[vtr[v]] && id !== sel ? 0.72 : 0;
+    col[3*v] = r; col[3*v+1] = g; col[3*v+2] = b;
+  }
+  C.mesh.geometry.attributes.color.needsUpdate = true; C.mesh.geometry.attributes.tw.needsUpdate = true;
+}
+function setModes(d){
+  const names = Object.fromEntries(BASE_MODES), have = new Set(BASE_MODES.map(a => a[0]));
+  for (const [k, e] of Object.entries(d.meta.images)) if (e.mode) { IMG_FOR[e.mode] = k; names[e.mode] = e.title; have.add(e.mode); }
+  $("#mode").innerHTML = MODE_GROUPS.map(([g, ms]) => { const o = ms.filter(m => have.has(m));
+    return o.length ? `<optgroup label="${esc(g)}">${o.map(m => `<option value="${m}">${esc(names[m])}</option>`).join("")}</optgroup>` : ""; }).join("");
+  if (!have.has(state.mode)) state.mode = have.has("sun") ? "sun" : "lc";
+  $("#mode").value = state.mode;
+}
+
+async function loadScene(key){
+  if (cache[key]) return cache[key];
+  loadEl.hidden = false; loadEl.textContent = `Loading ${NAMES[key]}…`;
+  const meta = await (await fetch(`data/${key}_meta.json`)).json();
+  ALLN = meta.n_trees || 0;
+  const T = await (await fetch(meta.trees)).json();
+  const n = meta.n, q = meta.q, buf = await getPng(meta.base, `${NAMES[key]} points`, meta.base_bytes, meta.base_adler);
+  const xq = new Uint16Array(buf,0,n), yq = new Uint16Array(buf,2*n,n), zq = new Uint16Array(buf,4*n,n), tq = new Uint16Array(buf,6*n,n);
+  const lq = new Uint8Array(buf,8*n,n), hq = new Uint8Array(buf,9*n,n);
+  const cx = meta.w/2, cy = meta.d/2, pos = new Float32Array(3*n), col = new Uint8Array(3*n);
+  for (let i = 0; i < n; i++) { pos[3*i] = xq[i]*q - cx; pos[3*i+1] = zq[i]*0.01 - 5; pos[3*i+2] = -(yq[i]*q - cy); }
+  const grp = new THREE.Group(), baseGrp = new THREE.Group(), detGrp = new THREE.Group(), parGrp = new THREE.Group(); grp.add(baseGrp); grp.add(detGrp); grp.add(parGrp);
+  const btiles = new Map();
+  for (const [ix, iy, s, c] of meta.base_tiles) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos.subarray(3*s, 3*(s+c)), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col.subarray(3*s, 3*(s+c)), 3, true));
+    g.computeBoundingSphere();
+    const o = new THREE.Points(g, baseMat); o.userData.start = s; baseGrp.add(o);
+    btiles.set(ix + "_" + iy, {obj:o, start:s, count:c, hq:hq.subarray(s, s+c)});
+  }
+  const S = meta.tiles.S, tiles = new Map();
+  for (const [ix, iy, tn, bytes, adler, zmin, zmax] of meta.tiles.list) {
+    const k2 = ix + "_" + iy;
+    tiles.set(k2, {key:k2, ix, iy, n:tn, bytes, adler, zmin, zmax, bx0:ix*S - cx, bx1:(ix+1)*S - cx, bz0:cy - (iy+1)*S, bz1:cy - iy*S, st:"none", dist:1e9, promise:null});
+  }
+  // parcel outlines draped on the ground
+  const parLines = new Map();
+  for (const p of meta.parcels) {
+    const objs = [];
+    for (const ring of p.rings) {
+      const v = new Float32Array(3*ring.length); ring.forEach((r, i) => { v[3*i] = r[0] - cx; v[3*i+1] = r[2]; v[3*i+2] = -(r[1] - cy); });
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(v, 3));
+      const o = new THREE.Line(g, lineMat); parGrp.add(o); objs.push(o);
+    }
+    let zs = 0, zn = 0; for (const ring of p.rings) for (const r of ring) { zs += r[2]; zn++; }
+    parLines.set(p.pid, {objs, z:zn ? zs/zn : 5});
+  }
+  // the Society's other parcels, locked here: dashed outlines and a tag, no points
+  const lockLabels = [];
+  if (meta.locked) for (const L of meta.locked) {
+    for (const p of L.parcels) for (const ring of p.rings) {
+      const v = new Float32Array(3*ring.length); ring.forEach((r, i) => { v[3*i] = r[0] - cx; v[3*i+1] = r[2]; v[3*i+2] = -(r[1] - cy); });
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(v, 3));
+      const o = new THREE.Line(g, lockMat); o.computeLineDistances(); parGrp.add(o);
+    }
+    const el = document.createElement("div"); el.className = "lab lock"; el.textContent = `🔒 ${L.name}`; el.title = "Locked: PPLT AGIKS subscription";
+    el.addEventListener("click", () => openLock(L.key)); lockLabels.push({L, el});
+  }
+  let maxId = 0; for (const id of T.id) if (id > maxId) maxId = id;
+  const leafA = new Uint8Array(maxId+1), condA = new Uint8Array(maxId+1), grA = new Float32Array(maxId+1).fill(NaN), topF = new Uint8Array(maxId+1), idx = new Map();
+  T.id.forEach((id,i) => { idx.set(id,i); leafA[id] = T.leaf[i]; condA[id] = T.cond[i]; if (T.gr[i] != null) grA[id] = T.gr[i]; if (T.rank[i] <= TOPN) topF[id] = 1; });
+  const d = {key, meta, T, idx, n, q, xq, yq, tq, lq, hq, smp:{}, col, cx, cy, grp, baseGrp, detGrp, parGrp, parLines, btiles, tiles, leafA, condA, grA, topF, labels:[], img:{}, imgP:{}};
+  const order = T.rank.map((r,i) => [r,i]).sort((a,b) => a[0]-b[0]).map(a => a[1]);
+  d.top = order.slice(0, TOPN);
+  d.labels = order.filter(i => T.rank[i] <= TOPN).map(i => { const el = document.createElement("div"); el.className = "lab"; el.textContent = `#${T.rank[i]} ${fmt(T.h[i])} m`; el.addEventListener("click", () => select(T.id[i], true)); return {i, el}; });
+  if (meta.treat) {
+    const TR = meta.treat, tg = new THREE.Group();
+    if (TR.sev_colors) TR.sev_colors.forEach((c, k) => { if (c) TSEV[k] = c; });
+    const mk = (rings, color, wid, op) => { const pos = [], ix = []; let v = 0;
+      for (const ring of rings) for (let i = 0; i + 1 < ring.length; i++) {
+        const a = ring[i], b = ring[i+1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy/L*wid/2, ny = dx/L*wid/2;
+        pos.push(a[0]+nx-cx, a[2]+0.4, -(a[1]+ny-cy), a[0]-nx-cx, a[2]+0.4, -(a[1]-ny-cy), b[0]-nx-cx, b[2]+0.4, -(b[1]-ny-cy), b[0]+nx-cx, b[2]+0.4, -(b[1]+ny-cy));
+        ix.push(v, v+1, v+2, v, v+2, v+3); v += 4; }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+      const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent:true, opacity:op, depthTest:false, depthWrite:false, side:THREE.DoubleSide})); o.renderOrder = 6; tg.add(o); };
+    TR.areas.forEach((a, k) => mk(a.rings, areaCol(a, k), 1.6, 0.9));
+    TR.patches.forEach(p => mk(p.rings, sevCol(p.sev), 1.0, 1));
+    if (TR.reed) mk(TR.reed.rings, TREED, 1.0, 1);
+    grp.add(tg); tg.visible = state.treat;
+    d.trt = {grp:tg, labels:TR.areas.map((a, k) => { const el = document.createElement("div"); el.className = "lab trt"; el.style.borderColor = areaCol(a, k); el.textContent = `${a.label} · ${a.name}`; return {a, el}; })};
+  }
+  d.lockLabels = lockLabels;
+  d.parLabels = meta.parcels.map(p => { const el = document.createElement("div"); el.className = "lab par"; el.textContent = p.name; el.addEventListener("click", () => chooseProp(p.pid, true)); return {p, el}; });
+  if (meta.crowns) { loadEl.textContent = `${NAMES[key]}: building ${meta.crowns.n.toLocaleString()} crowns…`; await loadCrowns(d); }
+  cache[key] = d; return d;
+}
+
+// ---- colours
+function prepColors(d){
+  if (!d.lcT) { d.lcT = new Uint8Array(33); for (let k = 0; k <= 10; k++) d.lcT.set(LC[k] ? hex(LC[k][1]) : OTHER, 3*k); }
+  if (!d.hagT) { d.hagT = new Uint8Array(768); for (let k = 0; k < 256; k++) d.hagT.set(vir(k*0.2/30).map(Math.round), 3*k); }
+  if (d.meta.treat && !d.trtP) { d.trtP = [null]; for (const p of d.meta.treat.patches) d.trtP.push(hex(sevCol(p.sev))); }
+  if (!d.shrT) { d.shrT = new Uint8Array(768); d.shrT.set([170,170,170], 0); for (let k = 1; k < 256; k++) d.shrT.set(ramp(SHRR, (k-1)/254).map(Math.round), 3*k); }
+  if (!d.sunT) { d.sunT = new Uint8Array(768); d.sunT.set([170,170,170], 0); for (let k = 1; k < 256; k++) d.sunT.set(sunc((k-1)/254).map(Math.round), 3*k); }
+  const m = d.leafA.length, mode = state.mode; if (!d.treeC) d.treeC = new Uint8Array(3*m);
+  if (mode === "leaf" || mode === "cond" || mode === "gr") {
+    const lf = {}, cd = {}; for (const k in LEAF) lf[k] = hex(LEAF[k][1]); for (const k in COND) cd[k] = hex(COND[k][1]);
+    for (let id = 0; id < m; id++) { const c = mode === "leaf" ? (lf[d.leafA[id]] || OTHER) : mode === "cond" ? (cd[d.condA[id]] || OTHER) : divc(d.grA[id]);
+      d.treeC[3*id] = c[0]; d.treeC[3*id+1] = c[1]; d.treeC[3*id+2] = c[2]; }
+  }
+}
+function paint(d, A, col){
+  const n = A.n, tq = A.tq, lq = A.lq, hq = A.hq, mode = state.mode;
+  const MC = mode === "lc" ? 0 : (mode === "photo" || mode === "naip") ? 1 : mode === "hag" ? 2 : mode === "relief" ? 4 : (mode === "und" || mode === "nai") ? 5 : (mode === "sun" || mode === "spr" || mode === "shr") ? 6 : 3;
+  const rgb = MC === 1 ? A.smp[IMG_FOR[mode]] : null, rel = MC === 4 ? A.smp.relief : null, cl = MC === 5 ? A.smp[IMG_FOR[mode]] : null, gv = MC === 6 ? A.smp[IMG_FOR[mode]] : null;
+  const ts = state.treat && d.meta.treat ? A.smp.trt : null, TP = ts ? d.trtP : null;
+  const sel = state.sel == null ? -1 : state.sel, hl = state.hl && MC !== 1, lcT = d.lcT, hagT = d.hagT, sunT = mode === "shr" ? d.shrT : d.sunT, tc = d.treeC, topF = d.topF, m = topF.length;
+  for (let i = 0; i < n; i++) {
+    const t = tq[i] < m ? tq[i] : 0, l = lq[i]; let r, g, b, k;
+    if (MC === 0) { k = 3*(l <= 10 ? l : 0); r = lcT[k]; g = lcT[k+1]; b = lcT[k+2]; }
+    else if (MC === 1) { if (rgb) { k = 3*i; r = rgb[k]; g = rgb[k+1]; b = rgb[k+2]; } else { k = 3*(l <= 10 ? l : 0); r = lcT[k]*0.6 + 80; g = lcT[k+1]*0.6 + 80; b = lcT[k+2]*0.6 + 80; } }
+    else if (MC === 2) { if (l === 1) { r = 63; g = 127; b = 191; } else { k = 3*hq[i]; r = hagT[k]; g = hagT[k+1]; b = hagT[k+2]; } }
+    else if (MC === 4) { if (l === 1) { r = 63; g = 127; b = 191; } else if (hq[i] > 5) { r = 132; g = 156; b = 120; } else { const v = rel ? rel[i] : 205; r = v*0.93 + 12; g = v*0.9 + 12; b = v*0.83 + 14; } }
+    else if (MC === 5) { if (l === 1) { r = 63; g = 127; b = 191; } else if (hq[i] > 25) { r = 214; g = 218; b = 214; } else if (cl) { k = 3*i; r = cl[k]; g = cl[k+1]; b = cl[k+2]; } else { r = 196; g = 201; b = 204; } }
+    else if (MC === 6) { if (l === 1) { r = 63; g = 127; b = 191; } else if (hq[i] > 25) { r = 214; g = 218; b = 214; } else if (gv) { k = 3*gv[i]; r = sunT[k]; g = sunT[k+1]; b = sunT[k+2]; } else { r = 196; g = 201; b = 204; } }
+    else if (t) { k = 3*t; r = tc[k]; g = tc[k+1]; b = tc[k+2]; }
+    else if (l === 1) { r = 63; g = 127; b = 191; } else { r = 196; g = 201; b = 204; }
+    if (t) { if (t === sel) { r = 255; g = 225; b = 77; } else if (hl && topF[t]) { r = r*0.35 + 165.75; g = g*0.35 + 59.8; b = b*0.35 + 89.7; } }
+    if (ts) { k = 3*i; const pi = ts[k+1];
+      if (pi && TP[pi]) { const c = TP[pi]; r = r*0.2 + c[0]*0.8; g = g*0.2 + c[1]*0.8; b = b*0.2 + c[2]*0.8; }
+      else if (ts[k+2] & 1) { r = r*0.3 + 142*0.7; g = g*0.3 + 68*0.7; b = b*0.3 + 173*0.7; }
+      else { r = r*0.68 + 48; g = g*0.68 + 48; b = b*0.68 + 48; } }
+    k = 3*i; col[k] = r; col[k+1] = g; col[k+2] = b;
+  }
+}
+function needImg(){ return IMG_FOR[state.mode] || null; }
+function recolor(){
+  const d = cache[state.sc]; if (!d) return;
+  prepColors(d);
+  const key = needImg(), ck = d.crown && state.canopy === "crowns" ? crownImg() : null, tk = state.treat && d.meta.treat ? "trt" : null;
+  for (const k of new Set([key, ck, tk])) if (k && d.meta.images[k] && !d.img[k]) {
+    dstat.textContent = "Loading the image…";
+    loadImg(d, k).then(() => { if (cache[state.sc] === d) recolor(); }).catch(err => { console.error(err); dstat.textContent = "Could not load the image"; });
+  }
+  for (const k of [key, tk]) if (k && d.img[k]) { sample(d, d, k); for (const t of d.tiles.values()) if (t.st === "ready") sample(d, t, k); }
+  paint(d, d, d.col); paintCrowns(d);
+  for (const bt of d.btiles.values()) bt.obj.geometry.attributes.color.needsUpdate = true;
+  for (const t of d.tiles.values()) if (t.st === "ready") { paint(d, t, t.col); t.obj.geometry.attributes.color.needsUpdate = true; }
+  legend();
+}
+
+// ---- height filter: every tile is sorted by height above ground, so a draw range hides what is above the cut
+function upper(a, v){ let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m; } return lo; }
+function cutObj(obj, hq){ obj.geometry.setDrawRange(0, state.cut >= 255 ? hq.length : upper(hq, state.cut)); }
+function applyCut(d){ detMat.size = detSize(); for (const bt of d.btiles.values()) cutObj(bt.obj, bt.hq); for (const t of d.tiles.values()) if (t.st === "ready") cutObj(t.obj, t.hq); }
+
+// ---- full-detail tiles, loaded near the camera and dropped when far or over budget
+let inflight = 0, lodT = 0;
+function ensureTile(d, t){ if (!t.promise) { t.st = "loading"; t.gen = (t.gen || 0) + 1; t.promise = loadTile(d, t, t.gen); } return t.promise; }
+async function loadTile(d, t, gen){
+  inflight++;
+  try {
+    const buf = await getPng(d.meta.tiles.dir + t.key + ".png", null, t.bytes, t.adler);
+    if (t.st !== "loading" || t.gen !== gen) return;
+    const n = t.n, q = d.q, xq = new Uint16Array(buf, 0, n), yq = new Uint16Array(buf, 2*n, n), zq = new Uint16Array(buf, 4*n, n);
+    const tq = new Uint16Array(buf, 6*n, n), lq = new Uint8Array(buf, 8*n, n), hq = new Uint8Array(buf, 9*n, n);
+    const pos = new Float32Array(3*n), col = new Uint8Array(3*n), cx = d.cx, cy = d.cy;
+    for (let i = 0; i < n; i++) { pos[3*i] = xq[i]*q - cx; pos[3*i+1] = zq[i]*0.01 - 5; pos[3*i+2] = -(yq[i]*q - cy); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3, true)); g.computeBoundingSphere();
+    const o = new THREE.Points(g, detMat); o.userData.key = t.key; o.visible = false;
+    Object.assign(t, {obj:o, xq, yq, tq, lq, hq, smp:{}, col, pos, st:"ready"});
+    const key = needImg(); if (key && d.img[key]) sample(d, t, key); if (d.img.trt) sample(d, t, "trt");
+    prepColors(d); paint(d, t, col); cutObj(o, hq); d.detGrp.add(o);
+    lodT = 0;
+  } catch (e) { console.error(e); if (t.gen === gen) t.st = "error"; }
+  finally { inflight--; }
+}
+function dropTile(d, t){
+  t.gen = (t.gen || 0) + 1;
+  if (t.st === "loading") { t.st = "none"; t.promise = null; return; }
+  if (t.st !== "ready") return;
+  d.detGrp.remove(t.obj); t.obj.geometry.dispose(); const bt = d.btiles.get(t.key); if (bt) bt.obj.visible = true;
+  Object.assign(t, {st:"none", obj:null, xq:null, yq:null, tq:null, lq:null, hq:null, smp:null, col:null, pos:null, promise:null});
+}
+const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), bx = new THREE.Box3();
+function updateLOD(){
+  const d = cache[state.sc]; if (!d) return;
+  const allow = state.detail && !state.iso;
+  camera.updateMatrixWorld(); pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm);
+  const want = []; let ready = 0, pts = 0, loading = 0;
+  for (const t of d.tiles.values()) {
+    bx.min.set(t.bx0, t.zmin*state.ve, t.bz0); bx.max.set(t.bx1, t.zmax*state.ve, t.bz1);
+    t.dist = bx.distanceToPoint(camera.position);
+    if (allow && t.dist < LOAD_D && t.st === "none" && frustum.intersectsBox(bx)) want.push(t);
+    if (t.st === "ready") { const on = allow && t.dist < SHOW_D; t.obj.visible = on; const bt = d.btiles.get(t.key); if (bt) bt.obj.visible = !on; if (on) { ready++; pts += t.n; } }
+    else if (t.st === "loading") loading++;
+  }
+  want.sort((a, b) => a.dist - b.dist);
+  for (const t of want) { if (inflight >= MAX_INFLIGHT) break; ensureTile(d, t); loading++; }
+  const rs = []; for (const t of d.tiles.values()) if (t.st === "ready") rs.push(t);
+  if (rs.length > MAX_TILES) { rs.sort((a, b) => b.dist - a.dist); for (let k = 0; k < rs.length - MAX_TILES; k++) dropTile(d, rs[k]); }
+  if (needImg() && !d.img[needImg()]) return;
+  dstat.textContent = !state.detail || state.iso ? "" : (ready || loading) ? `Full detail: ${ready} tile${ready === 1 ? "" : "s"}, ${pts >= 1e6 ? (pts/1e6).toFixed(1) + "M" : Math.round(pts/1e3) + "k"} points${loading ? " · loading…" : ""}` : "Zoom in for full detail";
+}
+
+function legend(){
+  const m = state.mode, sw = (c, t) => `<span><i style="background:${c}"></i>${esc(t)}</span>`;
+  let h = "";
+  if (m === "lc") h = `<div class="leg">${Object.values(LC).map(v => sw(v[1], v[0])).join("")}</div><p class="note">Land cover at 0.5 m from the 2022 lidar canopy height, each crown's leaf type and condition, and summer NAIP greenness. "Ground under woody cover" marks ground returns beneath trees and thicket.</p>`;
+  else if (m === "relief") h = `<div class="ramp" style="background:linear-gradient(90deg,rgb(49,47,47),rgb(249,242,226))"></div><div class="leg">${sw("rgb(132,156,120)","Returns more than 1 m above ground")}${sw("#3f7fbf","Water")}</div><p class="note">Hillshade of the 2022 ground surface (0.5 m, lit from the west to the north, relief doubled) on every return within 1 m of the ground. The stream channel and the river bank stand out; set Show to "ground only" to strip the canopy.</p>`;
+  else if (m === "photo") h = `<p class="note">RIGIS leaf-off orthophoto, March 2026 (3-inch, resampled to 0.25 m), draped on every return at its location. The 2022 lidar is leaf-off too, so bare crowns and the forest floor match; anything built or cleared after March 2022 shows in the photo but not the points.</p>`;
+  else if (m === "naip") h = `<p class="note">USDA NAIP summer photo, 11 July 2023, draped on every return (canopy colours sit on the understory too).</p>`;
+  else if (m === "hag") h = `<div class="ramp" style="background:linear-gradient(90deg,${VIR.map(c => `rgb(${c})`).join(",")})"></div><div class="leg"><span>0 m</span><span style="margin-left:auto">30 m above ground</span></div>`;
+  else if (m === "leaf") h = `<div class="leg">${Object.values(LEAF).map(v => sw(v[1], v[0])).join("")}${sw("rgb(196,201,204)","Not in a tree crown on the parcels")}</div>`;
+  else if (m === "cond") h = `<div class="leg">${Object.values(COND).map(v => sw(v[1], v[0])).join("")}${sw("rgb(196,201,204)","Not in a tree crown on the parcels")}</div>`;
+  else if (m === "und" || m === "nai") { const im = cache[state.sc].meta.images[IMG_FOR[m]] || {};
+    h = `<div class="leg">${(im.legend || []).map(v => sw(v[1], v[0])).join("")}${sw("rgb(214,218,214)","Returns above 5 m")}</div><p class="note">${esc(im.note || "")}</p>`; }
+  else if (m === "shr") {
+    h = `<div class="ramp" style="background:linear-gradient(90deg,${SHRR.map(c => `rgb(${c})`).join(",")})"></div>
+      <div style="position:relative;height:18px;font-size:13px">${[[0,"0%"],[1/3,"10%"],[2/3,"20%"],[1,"30%+"]].map(t => `<span style="position:absolute;left:${(100*t[0]).toFixed(1)}%;transform:translateX(-${(100*t[0]).toFixed(0)}%)">${t[1]}</span>`).join("")}</div>
+      <div class="leg" style="margin-top:4px">${sw("rgb(214,218,214)","Returns above 5 m")}${sw("#3f7fbf","Water")}</div>
+      <p class="note">Share of the 2022 leaf-off returns below 2 m that sit 0.5–2 m above the ground, on 1 m cells smoothed over about 4 m: how dense the shrub layer is. It counts native and invasive shrubs alike: the spicebush and mountain laurel of the forested wetland show here as much as burning bush and barberry. Click any spot for its values.</p>`; }
+  else if (m === "sun" || m === "spr") {
+    const ticks = [[0.005,"0.5%"],[0.02,"2%"],[0.05,"5%"],[0.15,"15%"],[0.4,"40%"],[1,"100%"]];   // both seasons on one scale, so they compare
+    const pos = v => Math.log10(v/0.005)/Math.log10(200);
+    h = `<div class="ramp" style="background:linear-gradient(90deg,${SUNR.map(c => `rgb(${c})`).join(",")})"></div>
+      <div style="position:relative;height:18px;font-size:13px">${ticks.map(t => `<span style="position:absolute;left:${(100*pos(t[0])).toFixed(1)}%;transform:translateX(-${(100*pos(t[0])).toFixed(0)}%)">${t[1]}</span>`).join("")}</div>
+      <div class="leg" style="margin-top:4px">${sw("rgb(214,218,214)","Returns above 5 m")}${sw("#3f7fbf","Water")}</div>
+      <p class="note">${m === "sun" ? "Share of open-sky light reaching 2 m above the ground, June–August, through the full-leaf canopy, modeled: no leaf-on lidar covers the preserve, so leaves are added to the 2022 leaf-off crowns. Most of the closed woods sit under 5%; the field, edges and gaps lift it." : "Share of open-sky light reaching 2 m above the ground, early April to early May, through the bare canopy (March 2022 leaf-off lidar). Shrubs that leaf out before the trees, many of them invasive, get this light."} Click any spot for its values.</p>`; }
+  else h = `<div class="ramp" style="background:linear-gradient(90deg,rgb(${NEG}),rgb(${MID}),rgb(${POS}))"></div><div class="leg"><span>−2 m</span><span style="margin:0 auto">0</span><span>+4 m (2011→2022)</span></div><p class="note">Grey crowns: 2011 data too sparse at the treetop.</p>`;
+  const dd = cache[state.sc];
+  if (dd && dd.crown && state.canopy === "crowns") h += `<p class="note">${m === "photo" ? "3D crowns carry the March 2026 leaf-off photo, draped from above." : TEXM.has(m) ? "3D crowns carry the July 2023 summer photo (NAIP), draped from above, so the canopy reads as it does in the imagery. Set Canopy to Off to see the understory." : m === "lc" ? "3D crowns show deciduous, evergreen or dead/dying." : m === "hag" ? "3D crowns shade by height above ground." : m === "leaf" || m === "cond" || m === "gr" ? "3D crowns take the tree's colour above." : "3D crowns are plain sage."} Trunks are schematic.</p>`;
+  else if (dd && dd.crown && state.canopy === "off") h += `<p class="note">Canopy off: only returns below 5 m show, and 5 m trunk stubs mark the trees (click one for its tree).</p>`;
+  if (state.hl && !TEXM.has(m)) h += `<div class="leg" style="margin-top:6px">${sw("#ff5c8a","Tallest 25 trees")}${sw("#ffe14d","Selected tree")}</div>`;
+  const TRm = dd && state.treat ? dd.meta.treat : null;
+  if (TRm) { const sv = [...new Set(TRm.patches.map(p => p.sev))].sort();
+    h += `<p class="note" style="margin:10px 0 4px"><b>Treatment map</b> (switch at the top), laid over the colours above</p>
+      <div class="leg">${sv.map(s => sw(sevCol(s), (TRm.patches.find(p => p.sev === s) || {}).severity || "")).join("")}${TRm.reed ? sw(TREED, "Phragmites stand") : ""}</div>
+      <div class="leg" style="margin-top:4px">${TRm.areas.map((a, k) => `<span><i style="background:transparent;border:2px solid ${areaCol(a, k)}"></i>${esc(a.label)} ${esc(a.name)}</span>`).join("")}</div>
+      <p class="note">${esc(TRm.note || "")}</p>`; }
+  h += `<div class="leg" style="margin-top:6px">${sw("#ff5c8a","Parcel line")}${sw("#ffe14d","Selected property")}</div>`;
+  $("#legend").innerHTML = h;
+}
+
+function lcBars(land, el){
+  const tot = Object.values(land).reduce((a,b) => a+b, 0) || 1;
+  el.innerHTML = Object.keys(LC).filter(k => k !== "10").map(k => { const ha = land[LC[k][0]] || 0, p = 100*ha/tot;
+    if (ha < 0.0005) return "";
+    return `<div class="bar"><i style="background:${LC[k][1]}"></i><div class="t"><b style="width:${p.toFixed(1)}%"></b><span>${esc(LC[k][0])}</span></div><span>${fmt(ha,2)} ha · ${fmt(p,0)}%</span></div>`; }).join("");
+}
+// ---- light and invasive panels
+const L_MID = [0.01, 0.032, 0.087, 0.245, 0.63], L_LAB = ["under 2%", "2–5%", "5–15%", "15–40%", "40% and up"];
+const kvHtml = rows => rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("");
+function lightHtml(L){
+  if (!L) return `<p class="note">No sunlight model here.</p>`;
+  const set = (S, title) => `<p class="note" style="margin:6px 0 2px"><b>${esc(title)}</b> · median ${fmtP(S.median)} of open-sky light</p>` + S.classes.map((c, j) => {
+    if (c[1] < 0.0005) return ""; const rgb = sunc(Math.log10(L_MID[j]/0.005)/Math.log10(200)).map(Math.round);
+    return `<div class="bar"><i style="background:rgb(${rgb})"></i><div class="t"><b style="width:${c[2].toFixed(1)}%"></b><span>${esc(c[0])}, ${L_LAB[j]}</span></div><span>${fmt(c[1],2)} ha · ${fmt(c[2],0)}%</span></div>`; }).join("");
+  return set(L.summer, "Summer, full leaf (Jun–Aug), modeled leaves") + set(L.spring, "Spring, before leaf-out (Apr–early May)") +
+    `<p class="note" style="margin-top:6px">Modeled at 2 m above the ground on 1 m cells. Pick "Sunlight under the canopy" in Colour by to map it; click any spot for its values.</p>`;
+}
+function shrubRows(L){ return L ? L.shrub_by_light.filter(r => r[1] != null && r[2] >= 0.1) : []; }
+// treatment map summary: the whole plan, or one parcel's share of it (P)
+function trtHtml(TR, P){
+  const tot = P || TR.totals, rows = P ? P.areas : TR.areas.map((a, k) => Object.assign({k}, a));
+  if (P && !tot.inf_ft2 && !rows.length) return `<p class="note" style="margin:0 0 4px">This parcel is outside the treatment plan (${esc(TR.plan)}).</p>`;
+  const mx = Math.max(1, ...rows.map(a => a.inf_ft2 || 0));
+  return `<p class="note" style="margin:0 0 4px"><b>Treatment map</b> ${esc(TR.plan)}, ${esc(TR.date)}: ${fmt(tot.inf_ft2,0)} ft² of mapped infestation, ${fmt(tot.hi_ft2,0)} ft² of it high or severe. The Treatment map switch at the top lays it over any colour mode.</p>` +
+    rows.map(a => `<div class="bar"><i style="background:transparent;border:2px solid ${areaCol(TR.areas[a.k] || a, a.k)}"></i><div class="t"><b style="width:${(100*(a.inf_ft2 || 0)/mx).toFixed(0)}%"></b><span>${esc(a.label)} ${esc(a.name)}${a.ac != null ? ` (${fmt(a.ac,1)} ac)` : ""}</span></div><span>${fmt(a.inf_ft2 || 0,0)} ft²</span></div>`).join("");
+}
+// the treatment plan, area by area (AGIKS treatment map format): species with cover, method, timing, water and protect notes
+const DOTS = {scattered:"●", patchy:"●●", dense:"●●●"};
+function planHtml(M){
+  const TR = M.treat; if (!TR) return "";
+  const job = TR.job || {};
+  let h = `<p class="note" style="margin:0 0 6px"><b>The job:</b> ${fmt(job.ft2,0)} ft² (${fmt(job.ac,3)} acres) in ${TR.areas.length} treatment areas${job.window ? `; ${esc(job.window)}` : ""}.</p>`;
+  h += TR.areas.map((a, k) => `<div class="tc" style="border-left-color:${areaCol(a, k)}">
+    <div class="tch"><span><b>${esc(a.label)}</b> ${esc(a.name)}</span><span>${fmt(a.ft2,0)} ft²</span></div>
+    <p class="note">${esc(a.where)}</p>
+    <div class="sp">${(a.species || []).map(s => `<span${s.program ? "" : ' class="np"'}>${esc(s.name)}${DOTS[s.cover] ? ` <b title="${esc(s.cover)}">${DOTS[s.cover]}</b>` : ""}${s.flag ? ` <i>${esc(s.flag)}</i>` : ""}</span>`).join("")}</div>
+    <dl class="kv"><dt>Mapped infestation</dt><dd>${fmt(a.inf_ft2,0)} ft²${a.hi_ft2 ? `, ${fmt(a.hi_ft2,0)} high or severe` : ""}</dd><dt>Method</dt><dd>${esc(a.method)}</dd>${(a.notes || []).map(n => `<dt>${esc(n[0])}</dt><dd>${esc(n[1])}</dd>`).join("")}</dl>
+    <button type="button" data-a="${esc(a.label)}">Fly to ${esc(a.label)}</button></div>`).join("");
+  h += `<p class="note">Cover: ● scattered, ●● patchy, ●●● dense. Grey names are outside the program's seven species.</p>`;
+  if (TR.methods) h += `<h3>Species and methods</h3>` + TR.methods.map(m => `<p class="note"><b>${esc(m[0])}:</b> ${esc(m[1])}</p>`).join("");
+  if (TR.not_in_job) h += `<h3>Not in this job</h3><ul class="nj">${TR.not_in_job.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  return h;
+}
+function flyArea(lbl){
+  const d = cache[state.sc]; if (!d || !d.meta.treat) return;
+  const a = d.meta.treat.areas.find(x => x.label.toUpperCase() === String(lbl).toUpperCase()); if (!a) return;
+  if (state.iso) unIsolate();
+  if (!state.treat) { state.treat = true; $("#tr").checked = true; if (d.trt) d.trt.grp.visible = true; recolor(); }
+  flyTo(new THREE.Vector3(a.cx - d.cx, a.z*state.ve, -(a.cy - d.cy)), Math.max(45, Math.min(260, (a.span || 60)*1.5)));
+}
+function invHtml(M, L, P, pid){
+  const TR = M.treat;
+  const h = (TR ? trtHtml(TR, P) : M.und ? "" : `<p class="note" style="margin:0 0 4px"><b>No invasive map here:</b> no field survey or treatment plan covers these parcels. Set Canopy to Off to see the shrub layer itself, and use the sunlight modes for the light it gets.</p>`) + (M.und ? undHtml(M.und, pid) : "");
+  if (!L) return h || `<p class="note">No understory model here.</p>`;
+  const s = shrubRows(L); if (s.length < 2) return h;
+  const mx = Math.max(...s.map(r => r[1])), lo = s.reduce((a, b) => b[1] < a[1] ? b : a), hi = s.reduce((a, b) => b[1] > a[1] ? b : a), up = s.every((r, j) => j === 0 || r[1] >= s[j-1][1]);
+  return h + `<p class="note" style="margin:8px 0 4px">Under the canopy, the shrub layer is densest in ${esc(hi[0].toLowerCase())} (${fmt(hi[1],1)}%) and thinnest in ${esc(lo[0].toLowerCase())} (${fmt(lo[1],1)}%)${up ? ", so it follows the light" : "; here it doesn't follow the modeled light"}:</p>` +
+    s.map(r => `<div class="bar"><i style="background:#94a83d"></i><div class="t"><b style="width:${(100*r[1]/mx).toFixed(0)}%"></b><span>${esc(r[0])} (${fmt(r[2],1)} ha)</span></div><span>${fmt(r[1],1)}%</span></div>`).join("") +
+    `<p class="note">Shrub layer: share of the 2022 leaf-off returns below 2 m that sit 0.5–2 m up, under canopy ≥ 5 m, by modeled summer light class (any species). Colour by → Shrub layer maps it.</p>`;
+}
+// the modeled understory class at a spot (scene-local metres), read from the und / nai drape
+function undKey(d){ const e = Object.entries(d.meta.images).find(([k, v]) => v.mode === "und" || v.mode === "nai"); return e ? e[0] : null; }
+function undRow(d, x, y){
+  const k = undKey(d), N = k && d.img[k]; if (!N || !N.data) return null;
+  const c = Math.floor(x*N.ppm + N.ox), r = Math.floor(N.oy - y*N.ppm); if (c < 0 || r < 0 || c >= N.w || r >= N.h) return null;
+  const i = 4*(r*N.w + c); if (!N.data[i+3]) return null;
+  const hex = "#" + [0, 1, 2].map(j => N.data[i+j].toString(16).padStart(2, "0")).join(""), m = d.meta.images[k];
+  const L = (m.legend || []).find(v => v[1].toLowerCase() === hex);
+  return L && !L[2] ? [m.card || m.title, L[0]] : null;
+}
+function undHtml(U, pid){
+  const cl = pid != null && U.by_pid && U.by_pid[pid] ? U.by_pid[pid] : U.classes, mx = Math.max(1e-9, ...cl.map(c => c.pct));
+  return `<p class="note" style="margin:10px 0 4px"><b>${esc(U.title)}</b> ${esc(U.lead)}</p>` +
+    cl.map(c => `<div class="bar"><i style="background:${c.color}"></i><div class="t"><b style="width:${(100*c.pct/mx).toFixed(0)}%"></b><span>${esc(c.label)}</span></div><span>${fmt(c.ha,1)} ha · ${fmt(c.pct,0)}%</span></div>`).join("") +
+    `<p class="note">${esc(U.note)}</p>`;
+}
+// what the treatment map says at a spot (scene-local metres)
+function trtAt(d, x, y){ const N = d.img.trt, TR = d.meta.treat; if (!N || !TR) return null;
+  const c = Math.floor(x*N.ppm + N.ox), r = Math.floor(N.oy - y*N.ppm); if (c < 0 || r < 0 || c >= N.w || r >= N.h) return null;
+  const k = 4*(r*N.w + c); return {area:N.data[k] ? TR.areas[N.data[k] - 1] : null, patch:N.data[k+1] ? TR.patches[N.data[k+1] - 1] : null, reed:!!(N.data[k+2] & 1)}; }
+function trtRows(d, x, y){ const a = trtAt(d, x, y); if (!a) return [];
+  const rows = [["Treatment area", a.area ? `${a.area.label} ${a.area.name}` : "outside the plan"]];
+  if (a.area && a.area.method) rows.push(["Method there", a.area.method]);
+  if (a.patch) rows.push(["Mapped infestation here", `${a.patch.severity}${a.patch.species ? " · " + a.patch.species : ""}`]);
+  if (a.reed) rows.push(["Phragmites stand", d.meta.treat.reed && d.meta.treat.reed.note || "yes"]);
+  return rows; }
+function summary(){
+  const d = cache[state.sc], M = d.meta, c = M.change, L = M.light;
+  const nLots = M.parcels.reduce((s, p) => s + (p.lots || 1), 0); $("#s-title").textContent = `${M.name} (${nLots} parcel${nLots === 1 ? "" : "s"})`;
+  const rows = [["Parcel area", `${fmt(M.land_total_ha,2)} ha (${fmt(M.land_total_ha*2.47105,1)} acres)`]];
+  if (L) rows.push(["Summer light at the shrub layer", `median ${fmtP(L.summer.median)}, mean ${fmtP(L.summer.mean)}`], ["Direct sun reaching it, summer", `${fmt(L.sun_hours,1)} h a day of ${fmt(M.open_sun_h || 13.7,1)}`], ["Spring light, before leaf-out", `median ${fmtP(L.spring.median)}`]);
+  rows.push(["Canopy ≥ 5 m, 2011 → 2022", `${fmt(c.cover_ge5m_2011_pct,0)}% → ${fmt(c.cover_ge5m_2022_pct,0)}%`], ["Lidar returns shown (2022)", `${fmt(M.tiles.n_total/1e6,1)} million`]);
+  $("#s-kv").innerHTML = kvHtml(rows);
+  $("#inv").innerHTML = invHtml(M, L); $("#light").innerHTML = lightHtml(L);
+  $("#t-kv").innerHTML = kvHtml([["Trees ≥ 5 m (2022)", fmt(M.n_trees,0)], ["Woody cover ≥ 2 m", `${fmt(c.cover_ge2m_2011_pct,0)}% (2011) → ${fmt(c.cover_ge2m_2022_pct,0)}% (2022)`],
+    ["Canopy ≥ 2 m taller / lower", `${fmt(c.gain_ha,1)} / ${fmt(c.loss_ha,1)} ha`], ["Crowns ≥ 5 m gone since 2011", fmt(c.lost_crowns_since_2011,0)]]);
+  lcBars(M.land_ha, $("#lcbars"));
+  const T = d.T;
+  $("#t-title").textContent = "Trees: the tallest 25";
+  $("#plan").innerHTML = planHtml(M);
+  for (const b of document.querySelectorAll("#plan button[data-a]")) b.addEventListener("click", () => flyArea(b.dataset.a));
+  const pn = {}; for (const p of M.parcels) pn[p.pid] = p.name;
+  $("#tall").innerHTML = d.top.map(i => `<button type="button" data-id="${T.id[i]}"><b>#${T.rank[i]}</b><span>${fmt(T.h[i])} m · ${fmt(T.h[i]*FT,0)} ft<small>${esc(pn[T.pid[i]] || "")}</small></span><span>${fmt(T.top[i])} m ASL</span></button>`).join("");
+  for (const b of document.querySelectorAll("#tall button")) b.addEventListener("click", () => select(+b.dataset.id, true));
+  const sel = $("#prop"); sel.innerHTML = `<option value="">All parcels in this scene</option>` + M.parcels.map(p => `<option value="${p.pid}">${esc(p.name)} (${fmt(p.acres,2)} ac)</option>`).join("") +
+    (M.locked ? `<optgroup label="Locked: PPLT AGIKS subscription">${M.locked.flatMap(L => L.parcels.map(p => `<option disabled>🔒 ${esc(p.name)} (${fmt(p.acres,2)} ac)</option>`)).join("")}</optgroup>` : "");
+  sel.value = state.prop == null ? "" : String(state.prop);
+}
+
+function showProp(){
+  const d = cache[state.sc], p = state.prop == null ? null : d.meta.parcels.find(x => x.pid === state.prop);
+  for (const [pid, L] of d.parLines) for (const o of L.objs) o.material = (p && pid === p.pid) ? lineSelMat : lineMat;
+  if (!p) { $("#pcard").hidden = true; return; }
+  $("#pcard").hidden = false; $("#p-title").textContent = p.name;
+  $("#p-sub").textContent = `${p.owner} · plat/lot${(p.lots || 1) > 1 ? "s" : ""} ${p.mbl} · ${p.addr}${p.alias ? ` · includes ${p.alias.join(", ")}` : ""}`;
+  const L = p.light;
+  const rows = [["Area", `${fmt(p.acres,2)} acres (${fmt(p.ha,2)} ha)`]];
+  if (L) rows.push(["Summer light, shrub layer", `median ${fmtP(L.summer.median)}`], ["Direct sun reaching it, summer", `${fmt(L.sun_hours,1)} h a day`], ["Spring light, before leaf-out", `median ${fmtP(L.spring.median)}`]);
+  rows.push(["Canopy ≥ 5 m (0.5 m cells)", `${fmt(p.canopy5_pct,0)}% of the parcel`], ["Trees ≥ 5 m", p.n_trees ? `${fmt(p.n_trees,0)} (${fmt(p.n_trees/p.ha,0)} per ha)` : "none"],
+    ["Tallest tree", p.tallest_h == null ? "—" : `${fmt(p.tallest_h)} m (${fmt(p.tallest_h*FT,0)} ft), rank ${p.tallest_rank}`], ["Dead / dying, stressed", `${fmt(p.dead,0)}, ${fmt(p.stressed,0)}`]);
+  $("#p-kv").innerHTML = kvHtml(rows);
+  $("#p-inv").innerHTML = invHtml(d.meta, L, d.meta.treat ? (p.treat || {inf_ft2:0, hi_ft2:0, areas:[]}) : undefined, p.pid); $("#p-light").innerHTML = lightHtml(L);
+  lcBars(p.land_ha, $("#p-lc"));
+}
+function chooseProp(pid, move){
+  const d = cache[state.sc]; if (!d) return;
+  state.prop = pid == null || pid === "" ? null : +pid; $("#prop").value = state.prop == null ? "" : String(state.prop);
+  showProp();
+  if (move) {
+    if (state.iso) unIsolate();
+    if (state.prop == null) { resetView(); return; }
+    const p = d.meta.parcels.find(x => x.pid === state.prop), L = d.parLines.get(p.pid);
+    flyTo(new THREE.Vector3(p.cx - d.cx, L.z*state.ve, -(p.cy - d.cy)), Math.max(60, Math.min(900, p.span*0.95)));
+  }
+}
+
+function showCard(t){
+  const d = cache[state.sc], i = d.idx.get(t), T = d.T; if (i == null) return;
+  const pn = (d.meta.parcels.find(p => p.pid === T.pid[i]) || {}).name || "";
+  $("#card").hidden = false;
+  $("#c-title").textContent = `Tree ${d.meta.idp || (d.key === "south" ? "S" : "N")}${T.id[i]} · rank ${T.rank[i]} of ${ALLN.toLocaleString()}`;
+  $("#c-h").textContent = `${fmt(T.h[i])} m tall · top ${fmt(T.top[i])} m above sea level`;
+  const hTxt = `${fmt(T.h[i])} m (${fmt(T.h[i]*FT,0)} ft)` + (T.steep[i] && T.hmin && T.hmin[i] != null ? `; ${fmt(T.hmin[i])} m from the highest ground within 3 m` : "");
+  const lt = T.lsu ? [["Summer light under the crown", `${fmtP(T.lsu[i])} of open sky`], ["Spring light under it, before leaf-out", fmtP(T.lsp[i])], ["Crown footprint, fitted to the canopy", `${fmt(T.fpa[i],0)} m²`]] : [];
+  const uk = undKey(d); if (uk && !d.img[uk]) loadImg(d, uk).then(() => { if (state.sel === t) showCard(t); }).catch(e => console.error(e));
+  const ur = undRow(d, T.x[i], T.y[i]);
+  const rows = [["Property", pn], ...trtRows(d, T.x[i], T.y[i]), ...(ur ? [[ur[0] + ", below", ur[1]]] : []), ...lt, ["Height above ground", hTxt], ["Treetop above sea level", `${fmt(T.top[i])} m (${fmt(T.top[i]*FT,0)} ft)`],
+    ["Ground at base", `${fmt(T.gnd[i])} m`], ["Crown diameter / area", `${fmt(T.cd[i])} m / ${fmt(T.ca[i],0)} m²`], ["Crown base (est.)", `${fmt(T.cbh[i])} m`],
+    ["Crown hull volume", T.vol[i] == null ? "—" : `${fmt(T.vol[i],0)} m³`], ["Leaf type", LEAF[T.leaf[i]][0]], ["Condition", COND[T.cond[i]][0]],
+    ["Height growth 2011→22", T.gr[i] == null ? "2011 too sparse" : `${T.gr[i] >= 0 ? "+" : ""}${fmt(T.gr[i],2)} m`],
+    ...(T.gr14 && T.gr14[i] != null ? [["Change 2014 leaf-on → 2022", `${T.gr14[i] >= 0 ? "+" : ""}${fmt(T.gr14[i],2)} m`]] : []), ["In 2011", STAT[T.stat[i]]],
+    ["Summer NDVI (2023–25)", fmt(T.ndvi[i],2)], ["Treetop lat, lon", `${T.lat[i]}, ${T.lon[i]}`]];
+  $("#c-kv").innerHTML = rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("");
+  $("#c-note").textContent = T.steep[i] ? "Ground drops more than 2 m within 3 m of this crown (a bank or steep slope), so its base, and so its height, is less certain." : "";
+  $("#iso").hidden = !!state.iso; $("#back").hidden = !state.iso; $("#copy").hidden = false;
+}
+// a click on the understory or ground: modeled light at that spot
+async function showSpot(d, x, y, hq, lq){
+  if (state.sel != null) { state.sel = null; recolor(); }
+  $("#card").hidden = false; $("#c-title").textContent = "Spot"; $("#c-h").textContent = "…";
+  $("#iso").hidden = true; $("#back").hidden = true; $("#copy").hidden = true; $("#c-kv").innerHTML = "";
+  const keys = ["sun", "spr"].filter(k => d.meta.images[k]);   // shrub layer read below
+  if (d.meta.treat) { try { await loadImg(d, "trt"); } catch (e) { console.error(e); } }
+  const uk = undKey(d); if (uk) { try { await loadImg(d, uk); } catch (e) { console.error(e); } }
+  try { await Promise.all(keys.map(k => loadImg(d, k))); } catch (e) { console.error(e); }
+  const val = k => { const N = d.img[k], m = d.meta.images[k]; if (!N) return null; const c = Math.floor(x*N.ppm + N.ox), r = Math.floor(N.oy - y*N.ppm);
+    return c < 0 || r < 0 || c >= N.w || r >= N.h ? null : decL(m.enc, N.g[r*N.w + c]); };
+  const ls = keys.length ? val("sun") : null, lp = keys.length ? val("spr") : null;
+  if (d.meta.images.shr) { try { await loadImg(d, "shr"); } catch (e) { console.error(e); } }
+  const sh = d.meta.images.shr ? val("shr") : null;
+  $("#c-h").textContent = ls == null ? "No light model here" : `${fmtP(ls*100)} of open-sky light in summer`;
+  const rows = [...trtRows(d, x, y)], ur = undRow(d, x, y); if (ur) rows.push(ur); if (ls != null) rows.push(["Summer light, 2 m up (Jun–Aug)", fmtP(ls*100)], ["Spring light, before leaf-out", fmtP(lp*100)]);
+  if (sh != null) rows.push(["Shrub layer here (leaf-off lidar)", `${fmt(sh*100,0)}% of near-ground returns`]);
+  rows.push(["This return's height above ground", `${fmt(hq*0.2,1)} m`], ["Land cover here", LC[lq] ? LC[lq][0] : "—"]);
+  $("#c-kv").innerHTML = kvHtml(rows);
+  $("#c-note").textContent = ls == null ? "" : "Light is modeled on 1 m cells, 2 m above the ground, as the share of what an open field gets.";
+}
+
+function treePos(d, i){ return new THREE.Vector3(d.T.x[i]-d.cx, d.T.top[i]*state.ve, -(d.T.y[i]-d.cy)); }
+let fly = null;
+function flyTo(target, dist){
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.y < 0.25) { dir.y = 0.45; dir.normalize(); }
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: target.clone().add(dir.multiplyScalar(dist)), q1: target.clone()};
+}
+function select(t, move){
+  const d = cache[state.sc]; if (!d || !d.idx.has(t)) return;
+  state.sel = t; recolor(); showCard(t);
+  if (move && !state.iso) { const i = d.idx.get(t), p = treePos(d, i); p.y -= (d.T.h[i]*0.4)*state.ve; flyTo(p, Math.max(45, d.T.h[i]*3.2)); }
+}
+function clearSel(){ state.sel = null; $("#card").hidden = true; recolor(); }
+
+let isoObj = null;
+async function isolate(){
+  const d = cache[state.sc], t = state.sel; if (!d || t == null) return;
+  const i = d.idx.get(t), T = d.T, S = d.meta.tiles.S, rr = (T.r && T.r[i]) || 12;
+  loadEl.hidden = false; loadEl.textContent = "Loading tree points…";
+  const need = [];
+  for (let ix = Math.floor((T.x[i]-rr)/S); ix <= Math.floor((T.x[i]+rr)/S); ix++)
+    for (let iy = Math.floor((T.y[i]-rr)/S); iy <= Math.floor((T.y[i]+rr)/S); iy++) { const tile = d.tiles.get(ix + "_" + iy); if (tile) need.push(tile); }
+  await Promise.all(need.map(tile => ensureTile(d, tile)));
+  if (state.sel !== t || cache[state.sc] !== d || state.iso) { loadEl.hidden = true; return; }
+  let c = 0; for (const tile of need) if (tile.st === "ready") { const qq = tile.tq; for (let k = 0; k < tile.n; k++) if (qq[k] === t) c++; }
+  const tx = T.x[i]-d.cx, ty = T.y[i]-d.cy, gnd = T.gnd[i], top = T.top[i], span = Math.max(1, top-gnd);
+  const pos = new Float32Array(3*c), col = new Uint8Array(3*c); let o = 0;
+  for (const tile of need) { if (tile.st !== "ready") continue; const qq = tile.tq, P = tile.pos;
+    for (let k = 0; k < tile.n; k++) if (qq[k] === t) { pos[3*o] = P[3*k]; pos[3*o+1] = P[3*k+1]; pos[3*o+2] = P[3*k+2];
+      const cc = vir((P[3*k+1]-gnd)/span); col[3*o] = cc[0]; col[3*o+1] = cc[1]; col[3*o+2] = cc[2]; o++; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos,3)); g.setAttribute("color", new THREE.BufferAttribute(col,3,true));
+  const grp = new THREE.Group();
+  grp.add(new THREE.Points(g, new THREE.PointsMaterial({size:0.12, vertexColors:true, sizeAttenuation:true})));
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(Math.max(2, T.cd[i]/2+2), 48), new THREE.MeshBasicMaterial({color:0x8a7356, transparent:true, opacity:0.55, side:THREE.DoubleSide}));
+  disk.rotation.x = -Math.PI/2; disk.position.set(tx, gnd, -ty); grp.add(disk);
+  const line = (a, b, color) => grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({color})));
+  line(new THREE.Vector3(tx+0.01, gnd, -ty), new THREE.Vector3(tx+0.01, top, -ty), 0xff5c8a);
+  line(new THREE.Vector3(tx+0.01, 0, -ty), new THREE.Vector3(tx+0.01, gnd, -ty), 0x3f7fbf);
+  world.add(grp); d.grp.visible = false; isoObj = {grp, d, i, n:c, prev:{p:camera.position.clone(), q:controls.target.clone()}};
+  state.iso = t;
+  isoObj.labels = [[top, `Treetop ${fmt(top)} m above sea level`], [(gnd+top)/2, `${fmt(T.h[i])} m (${fmt(T.h[i]*FT,0)} ft) above ground`], [gnd + (T.cbh[i] || 0), `Crown base ≈ ${fmt(T.cbh[i])} m`], [Math.max(0.1, gnd/2), `Ground ${fmt(gnd)} m above sea level`]]
+    .map(a => { const el = document.createElement("div"); el.className = "lab iso"; el.textContent = a[1]; labelsEl.appendChild(el); return {y:a[0], el}; });
+  const ctr = new THREE.Vector3(tx, ((gnd+top)/2)*state.ve, -ty); flyTo(ctr, Math.max(30, (top-gnd+T.cd[i])*1.6));
+  showCard(t); loadEl.hidden = true; lodT = 0;
+}
+function unIsolate(){
+  if (!isoObj) return; world.remove(isoObj.grp); isoObj.d.grp.visible = true; for (const l of isoObj.labels) l.el.remove();
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: isoObj.prev.p, q1: isoObj.prev.q};
+  isoObj = null; state.iso = null; lodT = 0; if (state.sel != null) showCard(state.sel);
+}
+function homeView(d){
+  // frame the parcels themselves (not the empty water or yards between them), from the south-south-west
+  const M = d.meta; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, zs = 0, zn = 0;
+  for (const p of M.parcels) for (const ring of p.rings) for (const r of ring) { x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]); zs += r[2]; zn++; }
+  const cxp = (x0 + x1)/2 - d.cx, czp = -((y0 + y1)/2 - d.cy), zc = (zn ? zs/zn : 0)*state.ve, r = Math.max(x1 - x0, y1 - y0, 120);
+  const asp = Math.max(0.6, Math.min(1.8, view.clientWidth/Math.max(1, view.clientHeight))), k = asp < 1 ? 1.25/asp : 1.05;
+  return {p: new THREE.Vector3(cxp - 0.3*r*k, zc + 0.7*r*k, czp + 0.8*r*k), q: new THREE.Vector3(cxp, zc, czp + 0.08*r)}; }
+function resetView(){
+  const d = cache[state.sc]; if (!d) return; const h = homeView(d);
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: h.p, q1: h.q};
+}
+
+// canopy as 3D crowns, as lidar points, or off (returns below 5 m plus trunks)
+function applyCanopy(d, repaint = true){
+  const has = !!(d && d.crown); if (!has && state.canopy === "crowns") state.canopy = "points";
+  for (const k of ["crowns", "points", "off"]) $("#cv-" + k).setAttribute("aria-pressed", state.canopy === k);
+  $("#cv-crowns").disabled = !has;
+  if (has) { const C = d.crown; C.mesh.visible = state.canopy !== "points"; C.mesh.geometry.setDrawRange(state.canopy === "off" ? C.nIdxLow : 0, Infinity); }
+  state.cut = state.canopy === "points" ? 255 : 25; $("#hc").value = String(state.cut);
+  if (d) { applyCut(d); edlTune(d); if (repaint) recolor(); else legend(); }
+}
+async function show(key, firstProp){
+  if (isoObj) unIsolate();
+  const prev = cache[state.sc];
+  for (const k in cache) world.remove(cache[k].grp);
+  if (prev && prev.key !== key) for (const t of prev.tiles.values()) dropTile(prev, t);
+  labelsEl.textContent = "";
+  state.sc = key; state.sel = null; state.prop = null; $("#card").hidden = true;
+  for (const k of SCN) { const b = $("#b-" + k); if (b) b.setAttribute("aria-pressed", key === k); }
+  const d = await loadScene(key);
+  if (state.sc !== key) return;
+  world.add(d.grp); d.grp.visible = true; d.parGrp.visible = $("#pl").checked;
+  setModes(d);
+  if (state.canopyAuto) state.canopy = UNDER.has(state.mode) ? "off" : (d.crown ? "crowns" : "points");
+  applyCanopy(d, false);
+  // no sea-level plane: the preserve's ground sits 6–23 m above sea level
+  sea.visible = false;
+  for (const L of d.labels) labelsEl.appendChild(L.el);
+  for (const L of d.parLabels) labelsEl.appendChild(L.el);
+  for (const L of d.lockLabels || []) labelsEl.appendChild(L.el);
+  if (d.trt) for (const L of d.trt.labels) labelsEl.appendChild(L.el);
+  $("#tr-pair").hidden = !d.meta.treat; $("#tr").checked = state.treat; if (d.trt) d.trt.grp.visible = state.treat;
+  summary(); recolor(); applyCut(d); showProp();
+  const h = homeView(d); camera.position.copy(h.p); controls.target.copy(h.q); controls.update();
+  loadEl.hidden = true; lodT = 0;
+  if (firstProp != null) chooseProp(firstProp, true);
+}
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener("pointerup", e => {
+  if (!down) return; const dx = e.clientX-down[0], dy = e.clientY-down[1], dt = performance.now()-down[2]; down = null;
+  if (dx*dx+dy*dy > 36 || dt > 700 || state.iso) return;
+  const d = cache[state.sc]; if (!d) return;
+  const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  if (d.crown && d.crown.mesh.visible) {
+    const hc = ray.intersectObject(d.crown.mesh, false);
+    if (hc.length && hc[0].faceIndex != null) { const t = d.T.id[d.crown.ft[hc[0].faceIndex]]; if (t != null) { select(t, false); return; } }
+  }
+  // the nearest visible return decides: a tree's return opens the tree, any other the light at that spot
+  ray.params.Points.threshold = Math.max(0.15, detSize()*0.8);
+  let hit = null;
+  for (const h of ray.intersectObjects(d.detGrp.children.filter(o => o.visible), false).slice(0, 200)) {
+    if (h.index >= h.object.geometry.drawRange.count) continue;
+    const A = d.tiles.get(h.object.userData.key); if (A && A.tq) { hit = [A, h.index]; break; }
+  }
+  if (!hit) { ray.params.Points.threshold = Math.max(0.35, state.size*0.7, camera.position.distanceTo(controls.target)*0.003);
+    for (const h of ray.intersectObjects(d.baseGrp.children.filter(o => o.visible), false).slice(0, 200)) {
+      if (h.index >= h.object.geometry.drawRange.count) continue; hit = [d, h.object.userData.start + h.index]; break; } }
+  if (!hit) { clearSel(); return; }
+  const [A, k] = hit, t = A.tq[k];
+  if (t && d.idx.has(t)) { select(t, false); return; }
+  showSpot(d, A.xq[k]*d.q, A.yq[k]*d.q, A.hq[k], A.lq[k]);
+});
+
+for (const k of SCN) { const b = $("#b-" + k); if (b) b.addEventListener("click", () => show(k)); }
+function openLock(){}
+for (const k of ["crowns", "points", "off"]) $("#cv-" + k).addEventListener("click", () => { state.canopyAuto = false; state.canopy = k; applyCanopy(cache[state.sc]); });
+$("#prop").addEventListener("change", e => chooseProp(e.target.value === "" ? null : +e.target.value, true));
+$("#tr").addEventListener("change", e => { state.treat = e.target.checked; const d = cache[state.sc]; if (d && d.trt) d.trt.grp.visible = state.treat; recolor(); });
+$("#mode").addEventListener("change", e => { state.mode = e.target.value; const d = cache[state.sc];
+  // until the canopy is set by hand it follows the mode: off for the understory and light modes, crowns otherwise
+  if (state.canopyAuto && d) { const want = UNDER.has(state.mode) ? "off" : (d.crown ? "crowns" : "points"); if (want !== state.canopy) { state.canopy = want; applyCanopy(d, false); } }
+  recolor(); });
+$("#ps").addEventListener("input", e => { state.size = +e.target.value; baseMat.size = state.size; detMat.size = detSize(); });
+$("#ve").addEventListener("change", e => { state.ve = +e.target.value; world.scale.y = state.ve; lodT = 0; });
+$("#hc").addEventListener("change", e => { state.cut = +e.target.value; const d = cache[state.sc]; if (d) applyCut(d); });
+$("#dt").addEventListener("change", e => { state.detail = e.target.checked; lodT = 0; });
+$("#edl").addEventListener("change", e => { state.edl = e.target.checked; });
+$("#pl").addEventListener("change", e => { const d = cache[state.sc]; if (d) d.parGrp.visible = e.target.checked; });
+$("#hl").addEventListener("change", e => { state.hl = e.target.checked; recolor(); });
+$("#reset").addEventListener("click", () => { if (state.iso) unIsolate(); chooseProp(null, false); resetView(); });
+$("#iso").addEventListener("click", () => { isolate().catch(err => { loadEl.hidden = false; loadEl.textContent = "Could not load tree points: " + err.message; }); });
+$("#back").addEventListener("click", unIsolate);
+$("#copy").addEventListener("click", async () => { const d = cache[state.sc], i = d && d.idx.get(state.sel); if (i == null) return;
+  try { await navigator.clipboard.writeText(`${d.T.lat[i]}, ${d.T.lon[i]}`); $("#copy").textContent = "Copied"; } catch (err) { $("#copy").textContent = `${d.T.lat[i]}, ${d.T.lon[i]}`; } });
+
+const v3 = new THREE.Vector3();
+function place(el, x, y, z, w, h){
+  v3.set(x, y, z).project(camera);
+  if (v3.z > 1 || v3.x < -1.05 || v3.x > 1.05 || v3.y < -1.05 || v3.y > 1.05) { el.style.display = "none"; return false; }
+  el.style.display = ""; el.style.left = `${(v3.x*0.5+0.5)*w}px`; el.style.top = `${(-v3.y*0.5+0.5)*h}px`; return true;
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  if (fly) { const k = Math.min(1, (now - fly.t0)/900), e = k < 0.5 ? 2*k*k : 1-((-2*k+2)**2)/2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.q0, fly.q1, e); if (k >= 1) fly = null; }
+  controls.update();
+  const nn = Math.min(5, Math.max(0.2, camera.position.distanceTo(controls.target)*0.002));
+  if (Math.abs(nn - camera.near) > 0.05*camera.near) { camera.near = nn; camera.updateProjectionMatrix(); edlMat.uniforms.uNear.value = nn; }
+  if (now - lodT > 250) { lodT = now; updateLOD(); }
+  if (state.edl && edlOK) {
+    try { renderer.setRenderTarget(edlTarget()); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(edlScene, edlCam); }
+    catch (err) { console.error(err); edlOK = false; state.edl = false; $("#edl").checked = false; $("#edl").disabled = true; renderer.setRenderTarget(null); renderer.render(scene, camera); }
+  } else renderer.render(scene, camera);
+  const d = cache[state.sc]; if (!d) return; const w = view.clientWidth, h = view.clientHeight;
+  if (isoObj) { const T = d.T, i = isoObj.i; for (const l of isoObj.labels) place(l.el, T.x[i]-d.cx, l.y*state.ve, -(T.y[i]-d.cy), w, h); }
+  // parcel names first, then the tallest-tree tags; a tag that would sit on another is hidden
+  const boxes = [], hit = b => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const dist = camera.position.distanceTo(controls.target);
+  if (d.trt) for (const L of d.trt.labels) {
+    const el = L.el, a = L.a;
+    if (!state.treat || state.iso || dist > 1800) { el.style.display = "none"; continue; }
+    if (!place(el, a.cx - d.cx, (a.z + 4)*state.ve, -(a.cy - d.cy), w, h)) continue;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top), hw = el.offsetWidth/2 + 4, hh = el.offsetHeight/2 + 3, b = [x - hw, y - hh, x + hw, y + hh];
+    if (hit(b)) { el.style.display = "none"; continue; }
+    boxes.push(b);
+  }
+  for (const L of d.parLabels) {
+    const el = L.el, p = L.p, big = p.span > 120;
+    if (state.iso || !$("#pl").checked || (!big && dist > 700) || (big && dist < 120)) { el.style.display = "none"; continue; }
+    const z = d.parLines.get(p.pid).z;
+    if (!place(el, p.cx - d.cx, (z + 3)*state.ve, -(p.cy - d.cy), w, h)) continue;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top), hw = el.offsetWidth/2 + 4, hh = el.offsetHeight/2 + 3, b = [x - hw, y - hh, x + hw, y + hh];
+    if (hit(b)) { el.style.display = "none"; continue; }
+    boxes.push(b);
+  }
+  for (const Lk of d.lockLabels || []) {
+    const el = Lk.el, L = Lk.L;
+    if (state.iso || !$("#pl").checked) { el.style.display = "none"; continue; }
+    if (!place(el, L.cx - d.cx, (L.z + 3)*state.ve, -(L.cy - d.cy), w, h)) continue;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top), hw = el.offsetWidth/2 + 4, hh = el.offsetHeight/2 + 3, b = [x - hw, y - hh, x + hw, y + hh];
+    if (hit(b)) { el.style.display = "none"; continue; }
+    boxes.push(b);
+  }
+  for (const L of d.labels) {
+    const el = L.el, i = L.i;
+    if (!state.hl || state.iso) { el.style.display = "none"; continue; }
+    if (!place(el, d.T.x[i]-d.cx, d.T.top[i]*state.ve + 1.5, -(d.T.y[i]-d.cy), w, h)) continue;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top), hw = el.offsetWidth/2 + 3, b = [x - hw, y - 1.2*el.offsetHeight - 3, x + hw, y + 3];
+    if (hit(b)) { el.style.display = "none"; continue; }
+    boxes.push(b);
+  }
+}
+const ro = new ResizeObserver(() => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/Math.max(1,h); camera.updateProjectionMatrix(); });
+ro.observe(view);
+// URL parameters: ?property=<name or plat/lot>&mode=sun|spr|shr|lc|photo|naip|relief|hag|leaf|cond|gr&canopy=crowns|points|off&treat=0 (treatment map off)
+const qMode = qs.get("mode"); if (qMode && /^[a-z]+$/.test(qMode)) state.mode = qMode;
+if (qs.get("treat") === "0") state.treat = false;
+const qCan = qs.get("canopy"); if (["crowns", "points", "off"].includes(qCan)) { state.canopy = qCan; state.canopyAuto = false; }
+const matchP = (p, w) => p.name.toLowerCase().includes(w) || String(p.mbl).toLowerCase().split(/\s*,\s*/).includes(w) || (p.alias || []).some(a => a.toLowerCase().includes(w));
+(async () => {
+  const want = (qs.get("property") || "").toLowerCase(), qsc = qs.get("scene");
+  let sc = "cottrell", pid = null;
+  if (want) for (const k of SCN) {
+    const m = await (await fetch(`data/${k}_meta.json`)).json();
+    const p = m.parcels.find(p => matchP(p, want));
+    if (p) { sc = k; pid = p.pid; break; }
+  }
+  await show(sc, pid);
+  const qa = (qs.get("area") || "").toUpperCase(); if (qa) flyArea(qa);
+})().catch(err => { loadEl.hidden = false; loadEl.textContent = "Could not load the model: " + err.message; });
+requestAnimationFrame(frame);
+if (qs.has("debug")) window.__psi = {state, cache, camera, controls, ray, ndc, THREE};
+}
+</script>
+</body>
+</html>
